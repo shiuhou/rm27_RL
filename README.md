@@ -1,9 +1,14 @@
 # RM27 Agile Flight RL
 
-The main route is now **PerchRL-style Two-Stage PPO**. First learn the complete
-continuous flight maneuver and controlled physical underside contact from a
-stable-hover takeover. Learning-efficiency comparisons and collision recovery
-remain separate research steps.
+As of 2026-11-11, RK3576 is the sole active RM27 onboard platform.
+M3C is retired from development and deployment; its source, data, and validation
+records remain historical references. Platform acceptance requires RK3576 evidence.
+
+The RL route is **PerchRL-style Two-Stage PPO**. Stage 1 studies continuous flight
+from stable hover to controlled contact with the target armor plate, using the
+designated underside pad and the prescribed attitude relative to the plate.
+Stage 2 uses vision-derived target estimates. Separation and recovery of stable
+flight and state estimation have their own evaluation.
 
 Stage 1 uses reliable simulated state and the existing PPO/CTBR stack. Traditional
 systems own hangar departure, navigation and search; the policy owns acceleration,
@@ -22,9 +27,9 @@ fixture on the registered surface, under separate geometry and safety checks.
 Old I4 arrival 0.20 m before the plate is a different task.
 
 Task parameters and reward weights in [task_contact_geometry.json](configs/stage1/task_contact_geometry.json) are
-`PROPOSED_UNCONFIRMED`, with `training_allowed=false`. The current foundation
-permits only a bounded engineering smoke with one 64-transition PPO rollout,
-one epoch and at most 60 seconds of learning. This does not deliver a trained
+`PROPOSED_UNCONFIRMED`, with `training_allowed=false`. The historical foundation
+smoke was limited to one 64-transition PPO rollout, one epoch and at most
+60 seconds of learning; that allowance is consumed. This did not deliver a trained
 flight policy. Evidence belongs to `artifacts/agile_flight/stage1_foundation_01/`;
 completed checks and costs must be read from its actual outputs, not inferred
 from the presence of an implementation or command.
@@ -98,9 +103,12 @@ handoff must preserve continuous physical state. Stage 1 need not learn full rec
 ## PDF season scope and historical interface batch (2026-10-30)
 
 Research source: `RM27 无人机组开发文档 (2).pdf`, SHA-256
-`d4526f85248623ada0a7c64e120184c8b6838dae215593ea034ee6e8825c437e`. Current goal: repeated fixed-base underside contact,
-separation, attitude/estimation recovery and target reacquisition in one sortie.
-RK3576 is the new platform direction; its full hardware/data chain is not qualified.
+`d4526f85248623ada0a7c64e120184c8b6838dae215593ea034ee6e8825c437e`.
+The current research goal is for a UAV to identify a fixed target armor plate
+through vision, then make controlled contact with a designated underside pad at a
+prescribed attitude relative to the plate. The mission includes separation,
+recovery of stable flight and state estimation, and visual reacquisition for
+repeated contact in one sortie.
 Return-to-dock and precision landing below belong to historical baselines, not the
 new season's mandatory deliverables. Traditional/RL allocation remains a research
 choice in that historical batch; the current Stage 1 allocation is stated above.
@@ -271,4 +279,21 @@ are local references supplied separately from Git clones; see the catalog for pa
 
 `state_flight_control_probe_v1`: hover and four 0.20 m position shifts; separate identity from fixed-surface contact. Contract: SPEC §13; implementation and pinned upstream review: DESIGN §15. Configurations: `configs/flight_probe/`. Paired bounded runner: `python -m rm27_contact_rl.flight_probe_runner`; requires passing engineering evidence. Existing contact/I4 results remain unchanged. Do not launch another pilot without a new approved budget.
 
-Completed seed0 pilot: A0/23, B0/23; both65,536 controls, no stable-flight success. The PD feasibility baseline passed5/5. Curves, full evaluation tables, checkpoints and recorded MuJoCo playback are in `artifacts/agile_flight/state_flight_probe_ab_seed0_01/index.html`. Use `stage1-replay <episode-directory> --view` for recorded flight playback. This result does not supersede contact0/19 or authorize further training.
+Historical seed0 pilot: A0/23, B0/23; both65,536 controls, no stable-flight success. The PD feasibility baseline passed5/5. Curves, full evaluation tables, checkpoints and recorded MuJoCo playback are in `artifacts/agile_flight/state_flight_probe_ab_seed0_01/index.html`. The later C diagnostic also remains0/23; its evidence is in `artifacts/agile_flight/state_flight_probe_c_seed0_01/`.
+
+The separately authorized working-flight baseline then completed: candidate2's
+same final checkpoint passed19/19 hover starts and4/4 position shifts under the
+original last0.5s stable-hold scorer. Its 12D observation and attitude action
+adapter are documented in SPEC §13 / DESIGN §15; it is not the older26D probe.
+Evidence, checkpoints and recorded playback are in
+`artifacts/agile_flight/flight_working_seed0_01/index.html`. All completed batches
+are stopped. These single-seed local MuJoCo noncontact results do not supersede
+contact0/19 or the separately documented4090 baseline, and grant no new training.
+Use `stage1-replay <episode-directory> --view` for recorded flight playback.
+
+## Shared RM27 aircraft model
+
+The current shared simulation aircraft is **ASM2 v1.0.0 (142 g)**.
+For new MuJoCo work, use the **v0.1.0 collision proxy** from the
+[shared aircraft catalog](data/shared_aircraft/README.md).
+Existing experiments retain their pinned model and configuration.

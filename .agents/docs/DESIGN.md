@@ -1,7 +1,8 @@
 # RM27 Agile Flight RL — DESIGN
 
-当前主线为从稳定悬停状态学习完整机动与受控底部物理接触的两阶段 PPO；任务要求归 SPEC §10，
-当前接入见 §14。E0／E1-A、旧 I4 和移动 approach 的设计保留各自适用范围。
+RL 主线为指定姿态下的受控装甲板接触。两阶段 PPO 先从稳定悬停学习连续机动与实际接触，再接入视觉辨识后的
+目标相对估计。接触后的分离与恢复由独立流程验收。任务要求见 SPEC §10，当前接入见 §14。
+E0／E1-A、旧 I4 和移动 approach 的设计保留各自适用范围。
 
 ## PDF season and historical interface batch (2026-10-30)
 

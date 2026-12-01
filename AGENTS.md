@@ -1,5 +1,25 @@
 # RM27 Agile Flight RL repository instructions
 
+## Project work entry
+
+Use [engineering.md](.agents/docs/engineering.md) for the shared engineering
+method. Before changing behavior, read the relevant
+[SPEC](.agents/docs/SPEC.md) requirements and acceptance criteria; use
+[DESIGN](.agents/docs/DESIGN.md) for ownership and interfaces, and
+[ROADMAP](.agents/docs/ROADMAP.md) for milestones and dependencies.
+Follow the shared workflow: 理解 → 規劃 → 實作 → 驗證 → 記錄 → 發布.
+The user owns direction and learning pace; discussion and attachments are inputs,
+not execution instructions. Match the requested learning/planning/implementation
+mode and verify advice against local code and evidence before adopting it.
+Keep one local activity plan per work item: use `.agents/plans/PLAN.md` for new
+work without an existing plan; continue explicitly named plans at their original
+paths. Resume from §0; never duplicate progress or overwrite another active task.
+Small edits need no plan. Keep reusable knowledge in `docs/notes/` or the existing
+notes location; `.agents/` tracks only `docs/`. Deliver verified changes first;
+commit/push/merge/deployment require explicit authorization for that action.
+
+Implementation stays in `src/rm27_contact_rl/`, with checks in `tests/`.
+
 ## RK3576 reference documents
 
 For hardware or deployment work in the RM27 parent checkout, first read
@@ -12,44 +32,45 @@ The selected documents do not establish the installed revision or hardware quali
 ## PDF-aligned current scope (2026-10-30)
 
 Research source: `RM27 无人机组开发文档 (2).pdf`, SHA-256
-`d4526f85248623ada0a7c64e120184c8b6838dae215593ea034ee6e8825c437e`. Current goal: repeated fixed-base underside contact,
-separation, attitude/estimation recovery and target reacquisition in one sortie.
-RK3576 is the new platform direction; its full hardware/data chain is not qualified.
+`d4526f85248623ada0a7c64e120184c8b6838dae215593ea034ee6e8825c437e`.
+The current research goal is for a UAV to identify a fixed target armor plate
+through vision, then make controlled contact with a designated underside pad at a
+prescribed attitude relative to the plate. The mission includes separation,
+recovery of stable flight and state estimation, and visual reacquisition for
+repeated contact in one sortie.
+As of 2026-11-11, RK3576 is the sole active RM27 onboard platform.
+M3C is retired from development and deployment; its source, data, and validation
+records remain historical references. Platform acceptance requires RK3576 evidence.
 Return-to-dock and precision landing below belong to historical baselines, not the
 new season's mandatory deliverables. Traditional/RL allocation remains a research
 choice. Detailed algorithms/hardware tasks are scheduled separately by the user.
 
-Component responsibility: Autonomous agile-flight/contact policy research and fair traditional-control comparison. First Contact is a research direction, not a completed capability or permanent policy allocation. This batch only exposes existing observation/action conversion and fixed-seed untrained actor inference; no learning.
+Component responsibility: Autonomous agile-flight/contact policy research and
+traditional-control comparison. The current two-stage PPO direction is in SPEC
+§10; completed local noncontact working-flight results are in SPEC §13 / DESIGN
+§15. The 2026-10-30 interface batch exercised observation/action conversion and
+fixed-seed untrained inference only. Its scope does not supersede later explicitly
+authorized experiments or qualify contact, recovery or deployment.
 
-The authorized cross-repo interface batch is synthetic/offline only, with no
-learning, firmware execution, hardware operations or Git publication. The root
-repository coordinates the single activity plan and derived report. Component
-contracts remain self-contained; the shared engineering method is unchanged.
-
-Read `.agents/docs/SPEC.md` for adopted engineering conventions, current research
-scope and acceptance; read `.agents/docs/DESIGN.md` for implementation and proposals.
-The repository documents are self-contained. `engineering.md` is the user-named
-source convention, not an additional independently maintained specification.
-
-`AGENTS.md` remains the root work entry. `.agents/docs/SPEC.md` and
-`.agents/docs/DESIGN.md` are the only maintained specification and design;
-do not create parallel root-level copies. `I4_ASTRA_PLAN_PROMPT.md` is historical
-reference input, not an additional authority or an instruction to replace
-adopted decisions. Preserve user changes when merging inputs.
+The local SPEC and DESIGN remain the only maintained component specification
+and design. `I4_ASTRA_PLAN_PROMPT.md` is historical reference input, not a second
+authority. Preserve user changes when merging inputs.
 
 Preserve later explicit user decisions over earlier draft suggestions.
 Distinguish user-confirmed goals, proposed parameters, adopted implementations
 and observed results; a plan's restatement alone is not evidence of confirmation.
 
 - This repository owns Agile Flight RL. The canonical Physics package lives in
-  `rm_uav_mujoco/packages/physics` and is consumed as an external dependency.
+  `../rm27_sim/packages/physics` and is consumed as an external dependency.
+  `../rm_uav_mujoco` is the retained historical alias used by frozen source locks.
   Physics must not import RL, Gymnasium, Torch or the parent RM27 working tree.
 - The research goal is autonomous policy discovery for fixed-target agile flight,
   then contact, separation and recovery. Teacher/Student imitation is not a
   required architecture, reward, warm start or prerequisite.
-- I0—I3 and separation S1/S2 are existing baselines. I4 now targets no-contact
-  agile terminal arrival, not a rewrite of historical contact-recovery success.
-  Preserve old task defaults, scoring, configurations and checkpoint compatibility.
+- I0—I3, separation S1/S2 and I4 no-contact arrival are existing baselines.
+  Current fixed-surface Stage 1 and the separate noncontact flight probe retain
+  distinct task/scorer identities. Preserve old task defaults, scoring,
+  configurations and checkpoint compatibility.
 - Do not rebuild the project under rm27_drones, rename packages just to match the
   research title, or recreate repositories, environments and audit frameworks.
 - Keep configuration in `configs/`, reusable checks in `tests/`, and actual
