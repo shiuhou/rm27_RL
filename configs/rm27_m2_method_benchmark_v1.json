@@ -1,0 +1,227 @@
+{
+  "schema": "rm27.contact_method_benchmark/1",
+  "study_id": "rm27-m2-independent-docking-v1",
+  "status": "SPECIFIED_NOT_RUN",
+  "authorization": "Specification only. No training, rollout, hardware or release authorization.",
+  "purpose": "Compare BC/IL, direct RL and model-based control on the same non-adhesive docking contact task.",
+  "independence_scope": {
+    "platform": "independent_procedural_asset",
+    "vehicle": "shared_asm2_flight_dynamics_for_method_comparison",
+    "interpretation": "The platform and task are independent; results do not qualify ASM2 deployment, PX4 or a real vehicle.",
+    "forbidden_shortcuts": [
+      "reuse_ASM2_target_meshes",
+      "teleport_pose",
+      "adhesive_joint",
+      "teacher_action_in_evaluation",
+      "direct_pose_control"
+    ]
+  },
+  "platform": {
+    "asset_id": "rm27_m2_flat_docking_surface_v1",
+    "source": "procedural_analytic_geometry_registered_in_this_config",
+    "surface": {
+      "shape": "finite_rectangle",
+      "center_m": [0.0, 0.0, 0.0],
+      "half_size_m": [0.18, 0.14],
+      "thickness_m": 0.02,
+      "normal_platform_frame": [0.0, 0.0, 1.0],
+      "adhesion": false,
+      "compliance": "rigid_contact_model",
+      "edge_behavior": "finite_edge_collision_is_recorded"
+    },
+    "aircraft_contact_contract": {
+      "designated_groups": ["contact_front", "contact_rear"],
+      "required_groups": ["contact_front", "contact_rear"],
+      "min_loaded_points_per_group": 1,
+      "note": "These group identities belong to the shared vehicle model; no ASM2 target mesh is used."
+    },
+    "parameter_provenance": "Research design choices for a safe method benchmark, not measured hardware limits or deployment guidance."
+  },
+  "physics_and_interface": {
+    "backend": "MuJoCo_native_comparison_backend",
+    "physics_dt_s": 0.0001,
+    "control_dt_s": 0.005,
+    "gravity_m_s2": 9.81,
+    "action": {
+      "kind": "normalized_ctbr",
+      "order": ["body_rate_x", "body_rate_y", "body_rate_z", "collective"],
+      "range": [-1.0, 1.0],
+      "decode": "body rates = 2.0 * tanh(rate logits) rad/s; collective = hover_thrust * (1 + 0.5 * tanh(collective logit))",
+      "execution": "common_allocator_motor_lag_native_integrator"
+    },
+    "observation": {
+      "version": "rm27.m2.docking_observation/1",
+      "kind": "simulator_development_state",
+      "dimension": 22,
+      "order": [
+        "position_com_platform_frame_xyz",
+        "velocity_world_platform_frame_xyz",
+        "body_quaternion_relative_platform_wxyz",
+        "body_rates_xyz",
+        "previous_accepted_ctbr_normalized_Tpqr",
+        "platform_normal_world_xyz",
+        "platform_half_size_xy_m"
+      ],
+      "history": "Only the previous accepted command is explicit; recurrent candidates receive their own hidden state.",
+      "excluded": ["teacher_action", "reference_trajectory", "future_state", "pending_unaccepted_command", "image"],
+      "diagnostic_variant": "actual_motor_and_held_target_may_be_recorded_for_analysis_but_is_not_a_primary_input"
+    },
+    "initialization": {
+      "episode": "fresh_cold_policy_state",
+      "vehicle_history": "actual_and_held_motor_state_are_initialized_from_the_registered_recipe",
+      "platform_pose": "registered_per_recipe",
+      "no_hidden_warm_start": true
+    },
+    "episode_horizon_s": 3.0,
+    "episode_horizon_control_steps": 600
+  },
+  "contact_evaluator": {
+    "version": "rm27.m2.docking_contact_contract/1",
+    "terminal": "stop_on_first_qualified_designated_contact; recovery_is_not_evaluated",
+    "qualified_contact": {
+      "designated_groups_required": ["contact_front", "contact_rear"],
+      "normal_approach_speed_m_s": [0.02, 0.35],
+      "tangential_speed_max_m_s": 0.25,
+      "body_surface_alignment_max_deg": 8.0,
+      "body_rate_max_rad_s": 1.5,
+      "registered_footprint_half_size_m": [0.18, 0.14],
+      "target_plane_error_max_m": 0.0006,
+      "penetration_max_m": 0.00025,
+      "normal_impulse_min_N_s": 1e-7,
+      "load_delay_max_s": 0.001
+    },
+    "event_semantics": {
+      "any_contact": "record first event and continue observation",
+      "designated_contact": "evaluate the first complete designated manifold",
+      "other_body_first": "quality/event flag; does not alone terminate",
+      "hard_failure": ["nonfinite_state", "initial_overlap", "invalid_physics_backend", "episode_horizon_expired"],
+      "actuator_saturation": "record duration and fraction; not a failure by itself",
+      "no_qualified_contact": "terminal failure at horizon with all events retained"
+    },
+    "quality_records": [
+      "first_any_contact_time",
+      "first_designated_contact_time",
+      "contact_order",
+      "normal_and_tangential_point_speed",
+      "alignment",
+      "body_rate",
+      "penetration",
+      "normal_impulse",
+      "actuator_saturation_fraction",
+      "path_length",
+      "episode_time"
+    ],
+    "threshold_provenance": "Adapted from the existing provisional contact contract solely for a versioned method comparison; not a damage or safety limit."
+  },
+  "recipe_generation": {
+    "recipe_identity": "full_episode_recipe_stays_in_one_split",
+    "baseline": {
+      "standoff_m": 0.50,
+      "tangent_offset_m": [0.0, 0.0],
+      "inward_speed_m_s": 0.60,
+      "attitude_error_deg": [0.0, 0.0, 0.0],
+      "tangent_velocity_m_s": [0.0, 0.0],
+      "body_rate_rad_s": [0.0, 0.0, 0.0]
+    },
+    "registered_axes": {
+      "standoff_m": [0.40, 0.50, 0.60],
+      "tangent_offset_x_m": [-0.06, 0.0, 0.06],
+      "tangent_offset_y_m": [-0.06, 0.0, 0.06],
+      "inward_speed_m_s": [0.40, 0.60, 0.80],
+      "pitch_error_deg": [-10.0, 0.0, 10.0],
+      "tangent_velocity_x_m_s": [-0.15, 0.0, 0.15],
+      "body_rate_y_rad_s": [-0.5, 0.0, 0.5]
+    },
+    "splits": {
+      "train": {
+        "recipe_rule": "baseline plus each unique non-baseline value from one registered axis at a time; nominal axis values are deduplicated",
+        "recipe_count": 15,
+        "source_families": ["distance", "tangent_offset", "inward_speed", "pitch_error", "tangent_velocity", "body_rate"]
+      },
+      "development": {
+        "recipe_rule": "registered pairwise combinations absent from train",
+        "recipe_count": 12,
+        "source_families": ["distance_x_speed", "offset_x_speed", "pitch_x_rate"]
+      },
+      "test": {
+        "recipe_rule": "registered triple combinations absent from train and development",
+        "recipe_count": 12,
+        "source_families": ["distance_x_offset_x_speed", "pitch_x_offset_x_rate", "platform_tilt"]
+      }
+    },
+    "platform_tilt": {
+      "train_and_development": false,
+      "test_values_deg": [-15.0, 15.0],
+      "observation_must_include_platform_frame": true
+    },
+    "split_rules": [
+      "No time slice from one episode may cross splits.",
+      "No correlated descendant of a recipe may appear in another split.",
+      "No tuning after test is opened; a retuned candidate returns to development.",
+      "Synthetic recipes are labelled synthetic, never navigation-heldout."
+    ]
+  },
+  "methods": {
+    "A_bc_il": {
+      "identity": "multi-recipe_behavior_cloning",
+      "teacher": "model_based_controller_only_for_dataset_generation",
+      "evaluation": "student_controls_every_step",
+      "teacher_failures_retained": true
+    },
+    "B_direct_rl": {
+      "identity": "direct_rl_from_fresh_policy",
+      "initialization": "fresh_registered_policy",
+      "teacher_actions": false,
+      "bc_initialization": false,
+      "reference_algorithm": "PPO_only_as_first_reference; no claim over SAC_or_TD3"
+    },
+    "C_model_based": {
+      "identity": "receding_horizon_model_based_controller",
+      "pose_teleport": false,
+      "same_observation_and_action_limits": true,
+      "solver_timeouts_and_failures_recorded": true
+    }
+  },
+  "cost_and_stopping": {
+    "hardware": "CPU_only_gpu_0",
+    "preflight_wall_seconds": 600,
+    "pilot": {
+      "seeds": 1,
+      "control_decisions_per_method": 2048,
+      "physics_steps_per_method_max": 1228800,
+      "wall_seconds_per_method_max": 900,
+      "total_methods": 3,
+      "total_physics_steps_max": 3686400,
+      "total_wall_seconds_max": 2700
+    },
+    "formal_comparison_ceiling_after_pilot": {
+      "seeds_per_method": 3,
+      "control_decisions_per_seed_method": 8192,
+      "physics_steps_per_seed_method_max": 4915200,
+      "wall_seconds_per_seed_method_max": 1800,
+      "total_seed_method_runs": 9,
+      "total_physics_steps_max": 44236800,
+      "total_wall_seconds_max": 16200
+    },
+    "teacher_generation_ceiling": {
+      "wall_seconds": 600,
+      "solver_calls_max": 2048,
+      "failed_queries_are_retained": true
+    },
+    "stop_immediately_on": [
+      "source_or_contract_hash_mismatch",
+      "nonfinite_state_or_action",
+      "unregistered_recipe",
+      "budget_exhaustion",
+      "physics_backend_invalid"
+    ],
+    "pilot_does_not_decide_method_quality": true,
+    "remaining_budget_is_not_authorization_for_continuation": true
+  },
+  "reporting": {
+    "primary": "qualified_designated_contacts_per_frozen_recipe",
+    "secondary": ["event_order", "first_contact_time", "normal_speed", "tangential_speed", "alignment", "body_rate", "saturation", "solver_cost"],
+    "denominators": ["train", "development", "test", "source_family", "method", "seed"],
+    "forbidden_claims": ["loss_alone_proves_skill", "pilot_success_proves_generalization", "benchmark_success_proves_PX4_or_real_vehicle", "correlated_time_steps_are_independent_trials"]
+  }
+}

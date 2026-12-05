@@ -110,13 +110,13 @@ Navigation 負責提供可行的接管狀態；Agile Policy 必須在接管後�
 
 ### 5.1 Intended physical contact
 
-物理目標是原有機身底部朝向裝甲板的接觸，不再使用舊任務的人工 9 mm 球形 fixture。當前 ASM2 工程合法部位維持指定 15 個 front/rear patches，其餘 body 維持 forbidden；full-underside 幾何研究意圖不代表整個底殼均已獲准接觸。
+物理目標是原有機身底部朝向研究接觸面的接觸，不再使用舊任務的人工 9 mm 球形 fixture。當前 ASM2 工程合法部位維持指定 15 個 front/rear patches，其餘 body 維持 forbidden；full-underside 幾何研究意圖不代表整個底殼均已獲准接觸。
 
 使用者已提供 142 g ASM2 STEP / USD / MJCF collision package。保留其 14 個 `contact_front`、1 個 `contact_rear` 及其餘 `body` colliders 的語意與個別身分。現有 provisional first-contact 工程契約已實作；任何共用 G0 模型／判定相容性差異均需明確處理，不在研究計劃對齊中修改物理、幾何、接觸偏移或 scorer。
 
 ### 5.2 Geometric intent
 
-目標是底部外殼與裝甲表面形成有效接觸，且接觸區域盡可能對齊及重合。
+目標是底部外殼與研究接觸面形成有效接觸，且接觸區域盡可能對齊及重合。
 
 若兩個面均使用各自物體的 outward normal，理想面對面關係為：
 

@@ -50,7 +50,7 @@ N1/R9 先對齊同一任務鏈的輸入、事件和評估語義。4090 消費 50
 
 | Component | Responsibility | Key output |
 |---|---|---|
-| Target Perception | 綠燈/裝甲目標檢測 | Target observation |
+| Target Perception | 綠燈/研究接觸面檢測 | Target observation |
 | VIO / Localization | 自身 pose、velocity、uncertainty | Vehicle state estimate |
 | Target Tracking | 目標相對狀態與時間更新 | Target-relative estimate |
 | Navigation | 接近目標並產生 handover candidate | Candidate handover state |
