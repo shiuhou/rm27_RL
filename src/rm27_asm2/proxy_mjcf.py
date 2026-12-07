@@ -204,7 +204,7 @@ def check_model(model_path, entries, profile):
 
 def replay_controls(plant, controls):
     from .contact_task import ContactScorer
-    from .terminal_native_eval import restore
+    raise RuntimeError("Legacy terminal replay is unavailable in Recovery")
 
     results = {}
     for row in controls:

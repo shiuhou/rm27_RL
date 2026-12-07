@@ -90,6 +90,30 @@ class IsaacFlight:
         self.actuator.reset()
         self._state = self._read_state()
 
+    def reset_indices(self, indices, states):
+        """Reset selected bodies while preserving all other episodes and motor history."""
+        indices = np.asarray(indices, dtype=np.int64)
+        states = np.asarray(states, dtype=np.float64)
+        if indices.ndim != 1 or states.shape != (len(indices), 13):
+            raise ValueError("Expected selected indices and matching ASM2 reset states")
+        if len(indices) == 0:
+            return
+        if np.any(indices < 0) or np.any(indices >= self.num_envs) or len(np.unique(indices)) != len(indices):
+            raise ValueError("Reset indices must be unique and inside the Isaac batch")
+        transforms = self.view.get_transforms()
+        velocities = self.view.get_velocities()
+        selected = self.torch.as_tensor(self.order[indices], dtype=self.torch.int32,
+                                        device=self.device)
+        transforms[selected] = self._tensor(states[:, (0, 1, 2, 4, 5, 6, 3)])
+        omega_world = np.einsum("nij,nj->ni", rotation_matrix(states[:, 3:7]), states[:, 10:13])
+        velocities[selected] = self._tensor(np.column_stack((states[:, 7:10], omega_world)))
+        self.view.set_transforms(transforms, selected)
+        self.view.set_velocities(velocities, selected)
+        self.actuator.motor_thrust_N[indices] = self.profile.hover_motor_thrust_N
+        self.actuator.motor_command_N[indices] = self.profile.hover_motor_thrust_N
+        self.actuator.mixer_saturated[indices] = False
+        self._state = self._read_state()
+
     def _read_state(self):
         transform = self.view.get_transforms().cpu().numpy()[self.order]
         velocity = self.view.get_velocities().cpu().numpy()[self.order]
@@ -154,7 +178,7 @@ def run(args):
 
     baseline = run_suite(factory, profile, args.output, "Isaac Lab 2.1 / PhysX GPU")
     if args.ver2_output:
-        from .flight_policy import export_weights, portable_controller_factory
+        raise RuntimeError("Legacy flight_policy export is unavailable in Recovery")
 
         weights = args.ver2_output.with_suffix(".weights.npz")
         export_weights(weights, profile, suite)

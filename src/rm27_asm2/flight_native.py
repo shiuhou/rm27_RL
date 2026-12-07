@@ -193,9 +193,7 @@ def main() -> int:
     args = parser.parse_args()
     controller_factory = None
     if args.policy_weights is not None:
-        from .flight_policy import portable_controller_factory
-
-        controller_factory = portable_controller_factory(args.policy_weights)
+        raise RuntimeError("Legacy flight_policy weights are unavailable in Recovery")
     result = run_suite(NativeFlight, load_profile(), args.output, f"MuJoCo {mujoco.__version__}", controller_factory)
     return 0 if result["pass"] else 2
 

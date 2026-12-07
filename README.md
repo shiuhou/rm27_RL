@@ -1,5 +1,12 @@
 # RM27 Agile Flight RL
 
+> **Recovery Research Branch (`feat/recovery`):**  
+> For Recovery-line work in this worktree, start with:
+> - [Recovery specification](.agents/docs/RECOVERY_SPEC.md)
+> - [Recovery design](.agents/docs/RECOVERY_DESIGN.md)
+> - [Recovery roadmap](.agents/docs/RECOVERY_ROADMAP.md)
+> - [Active Recovery plan](.agents/plans/plan_recovery_01.md)
+
 This workspace contains the ASM2 simulation, control, and evaluation code and the
 earlier SimpleFlight research implementation.
 

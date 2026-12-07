@@ -110,7 +110,7 @@ class NativeContact:
         self.pre_state = self.state()
         self.tick += 1
         mujoco.mj_step(self.model, self.data)
-        if (any(w.number for w in self.data.warning) or not np.isfinite(self.state()).all()
+        if (np.any(self.data.warning.number) or not np.isfinite(self.state()).all()
                 or not np.isfinite(self.data.act).all()
                 or not math.isclose(self.data.time, self.tick * self.dt, rel_tol=1e-10, abs_tol=1e-12)):
             raise RuntimeError(f"Native detailed-contact simulation failed at tick {self.tick}")

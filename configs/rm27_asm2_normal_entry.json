@@ -1,0 +1,61 @@
+{
+  "schema": "rm27.local_normal_entry_design/1",
+  "study_id": "N1-R9-normal-entry-recovery-v0",
+  "status": "DESIGN_ONLY_NOT_AUTHORIZED_FOR_SIMULATION",
+  "data_kind": "LOCAL_SYNTHETIC_DESIGN_NOT_G0",
+  "seed": 42723,
+  "sobol_power": 3,
+  "variables": [
+    {"name": "horizontal_standoff_m", "bounds": [0.30, 0.75]},
+    {"name": "gravity_height_m", "bounds": [-0.05, 0.30]},
+    {"name": "approach_speed_m_s", "bounds": [0.20, 0.80]},
+    {"name": "across_offset_m", "bounds": [-0.04, 0.04]}
+  ],
+  "domain_basis": "Preregistered design hypotheses inside the existing target-frame crop, not a verified navigation envelope. Level translating trim is the initial family; aggressive initial rotation and a stationary hover requirement are excluded.",
+  "sensitivity": {
+    "nominal_indices": [0, 2, 4, 6],
+    "across_position_m": 0.0005,
+    "across_velocity_m_s": 0.005,
+    "basis": "Reuse R5.1 numerical sensitivity magnitude; neither navigation error bounds nor continuous robustness evidence. Apply the saved nominal sequence without reoptimization."
+  },
+  "initialization": {
+    "kind": "ANALYTIC_LEVEL_TRANSLATING_TRIM_PROPOSAL",
+    "normal_flight_prelude_s": 0.20,
+    "control_phase": "BOUNDARY_BEFORE_NEXT_CTBR_APPLY",
+    "required_validation": [
+      "native force balance including any aerodynamic terms",
+      "finite detailed-body clearance and crop throughout the prelude",
+      "actual thrust, held targets, last executed CTBR and apply timestamp",
+      "full native integration state and solver warmstart at the boundary",
+      "controller memory and estimator history for the selected observation mode",
+      "continuous clock, epoch, remaining horizon and no contact-time reset"
+    ]
+  },
+  "recovery": {
+    "version": "permissive-recovery-v0",
+    "clear_stable_duration_s": 0.50,
+    "tilt_max_deg": 25.0,
+    "body_rate_norm_max_rad_s": 1.0,
+    "speed_norm_max_m_s": 1.0,
+    "basis": "25 degrees reuses the normal-flight controller tilt setting; remaining thresholds are initial research defaults, not hardware damage or official competition limits. Signed contact and positive-gap loaded contact both interrupt free flight."
+  },
+  "proposed_pilot": {
+    "status": "NOT_AUTHORIZED_NOT_RUN",
+    "method": "bounded_forward_direct_shooting",
+    "parameterization": "cubic_clamped_B_spline_normalized_CTBR",
+    "control_points": 6,
+    "optimizer": "Powell",
+    "maximum_objective_calls_per_nominal": 256,
+    "nominal_count": 8,
+    "sensitivity_count": 8,
+    "episode_horizon_s": 3.0,
+    "optimization_integrations_cap": 2048,
+    "native_validations_cap": 16,
+    "prelude_integrations_cap": 16,
+    "replay_reruns_cap": 0,
+    "ppo_transitions_cap": 0,
+    "replacement_cases_allowed": false,
+    "selection": "all 8 Sobol nominal rows plus both signs at indices 0,2,4,6 fixed before outcomes; infeasible rows retain their IDs and reasons",
+    "execution_gate": "Continuous native episode adapter, exact restore, objective implementation/scales and implementation hashes must pass offline preflight and be frozen in a separate execution manifest before explicit budget approval. This design manifest is not an executable optimizer or an authorization."
+  }
+}

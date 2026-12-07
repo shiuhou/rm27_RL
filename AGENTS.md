@@ -1,5 +1,8 @@
 # AGENTS.md — RM27 Agile Flight RL
 
+> **目前分支導引（`feat/recovery` @ `/home/dsa-cli/ceo_pj/RM27_recovery_line`）：**  
+> 本工作區專門負責獨立的 **Recovery 線** 研究。所有 Recovery 需求、架構、里程碑與當前任務，請優先以 [RECOVERY_SPEC.md](.agents/docs/RECOVERY_SPEC.md)、[RECOVERY_DESIGN.md](.agents/docs/RECOVERY_DESIGN.md)、[RECOVERY_ROADMAP.md](.agents/docs/RECOVERY_ROADMAP.md) 與 [plan_recovery_01.md](.agents/plans/plan_recovery_01.md) 為準。下方的舊總體 `SPEC.md` / `DESIGN.md` / `ROADMAP.md` 僅作共用機體歷史背景參考，不覆寫 Recovery 獨立任務定義。
+
 ## 專案定位
 
 本專案負責 RM27 新一代四旋翼的 **Contact-Constrained Agile Surface Interception** 研究與工程實作。目標不是單純提高 PPO reward，而是建立一套能在實際新機型上驗證、可追溯、可逐步部署的敏捷接觸控制系統。
