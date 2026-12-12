@@ -6,7 +6,7 @@
 
 本工作區為 **4090 RL** 專案。若收到指定 5060／Non-RL 工作區或與本工作區職責衝突的執行任務，先停止並提醒使用者確認，不跨工作區代執行；已明確授權的正式共用資料唯讀取得不在此限。
 
-本文件是 Agent 的工作規範。需求以 `.agents/docs/SPEC.md` 為準，架構以 `.agents/docs/DESIGN.md` 為準，階段狀態以 `.agents/docs/ROADMAP.md` 為準，當前工作以 `.agents/plans/` 中明確標記為 Active 的 plan 為準。
+本文件是 Agent 的工作規範。需求以 `.agents/docs/CONTACT_SPEC.md` 為準，架構以 `.agents/docs/DESIGN.md` 為準，階段狀態以 `.agents/docs/CONTACT_ROADMAP.md` 為準，當前工作以 `.agents/plans/PLAN_CONTACT.md` 為準。
 
 同時遵循根目錄 [engineering.md](engineering.md) 的工程規則。既有 `simpleflight_lab/`、`configs/`、`upstream/`、`.agents/runs/` 及舊測試保留原位；`src/` 為未來新機型實作入口，不表示既有程式已遷移或新模型已完成。
 
@@ -14,10 +14,10 @@
 
 | 文件 | 權責 | 何時更新 |
 |---|---|---|
-| `SPEC.md` | 研究目標、需求、約束、驗收原則 | 目標、範圍、硬性約束或驗收定義改變 |
+| `CONTACT_SPEC.md` | 研究目標、需求、約束、驗收原則 | 目標、範圍、硬性約束或驗收定義改變 |
 | `DESIGN.md` | 系統架構、模組責任、資料流、技術決策 | 架構、接口、演算法方案或模組分工改變 |
-| `ROADMAP.md` | Milestone、依賴、優先級、階段狀態 | 階段狀態、里程碑、依賴或優先級改變 |
-| `plan_*.md` | 當前具體工作、步驟、結果、阻塞 | 任務進度或實驗結果改變 |
+| `CONTACT_ROADMAP.md` | Milestone、依賴、優先級、階段狀態 | 階段狀態、里程碑、依賴或優先級改變 |
+| `PLAN_CONTACT.md` | 當前具體工作、步驟、結果、阻塞 | 任務進度或實驗結果改變 |
 | `AGENTS.md` | Agent 長期工作規則 | 工作規則改變 |
 
 不要把短期任務細節塞進 SPEC，也不要只改 PLAN 而遺漏已改變的正式需求或架構。
@@ -103,13 +103,10 @@ Never weaken evaluation criteria, conceal failures, or substitute apparent progr
 - 不 commit、push、改動其他 repository 或 submodule，除非使用者明確要求。
 - 完成階段後更新 PLAN、ROADMAP；若正式需求或架構改變，再同步更新 SPEC / DESIGN。
 
-## 當前專案狀態（2026-11-10）
+## 當前專案狀態（2026-12-06）
 
-- 新無人機完整 CAD：`ASM2_PACKAGE_RECEIVED / PARTIALLY_REVIEWED`。
-- 新機型物理參數：使用者提供的 142 g 實測值；inertia/rotor centers 為 CAD estimate，actuator/control 為 provisional。
-- 新機型模擬模型 `PROVISIONAL_FREE_FLIGHT_PASS`。Phase 2 接觸判定與 proxy 驗證狀態以 [ROADMAP](.agents/docs/ROADMAP.md) 為準。
-- 新機型正式接觸訓練：`NOT_AUTHORIZED`。
-- 舊 Ver2 + 9 mm sphere 的歷史實驗：保留為 `LEGACY_EVIDENCE`。
-- 下一個 Active PLAN：`plan_new_airframe_phase0_01.md`。
-
-目前不得開始新一輪 PPO/TD3 contact training。
+- 獨立工作樹 `/home/dsa-cli/ceo_pj/RM27_contact_line`（`contact_line`）：專注 **27.5° 傾斜研究接觸面**的短暫有效機腹接觸；Recovery 已隔離至 `RM27_recovery_line`。
+- 新無人機物理參數：142 g 實測質量；inertia/rotor centers 為 CAD estimate，actuator/control 為 provisional。
+- 進度與 gates 以 [CONTACT_ROADMAP.md](.agents/docs/CONTACT_ROADMAP.md) 為準。
+- S4 RL 接觸訓練：**`ROUND_1_AUTHORIZED`**（僅限 `22D` 基線、4 spawned workers 訓練上限 **`1,024` proxy episodes** ＋ `11,889`-geom 詳細評估；不自動追加至 `4,096` 或啟動 `27D` 消融）。
+- 當前 Active PLAN：`.agents/plans/PLAN_CONTACT.md`。

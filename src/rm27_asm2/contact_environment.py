@@ -60,6 +60,7 @@ class PlatformSpec:
     thickness_m: float
     rotation_wxyz: np.ndarray = field(default_factory=lambda: np.array([1., 0., 0., 0.]))
     adhesion: bool = False
+    edge_margin_m: float = .03
 
     def __post_init__(self) -> None:
         center = np.asarray(self.surface_center_m, dtype=np.float64)
@@ -67,9 +68,10 @@ class PlatformSpec:
         rotation = np.asarray(self.rotation_wxyz, dtype=np.float64)
         if center.shape != (3,) or half_size.shape != (2,) or rotation.shape != (4,):
             raise ValueError("Platform dimensions must be 3D center, 2D half-size and wxyz rotation")
-        if not np.isfinite(np.r_[center, half_size, rotation, self.thickness_m]).all():
+        if not np.isfinite(np.r_[center, half_size, rotation, self.thickness_m, self.edge_margin_m]).all():
             raise ValueError("Platform parameters must be finite")
-        if np.any(half_size <= 0) or self.thickness_m <= 0 or not np.isclose(np.linalg.norm(rotation), 1.):
+        if (np.any(half_size <= 0) or self.thickness_m <= 0 or self.edge_margin_m < 0
+                or not np.isclose(np.linalg.norm(rotation), 1.)):
             raise ValueError("Platform size, thickness and rotation are invalid")
         if self.adhesion:
             raise ValueError("The contact benchmark requires a non-adhesive platform")
@@ -91,6 +93,20 @@ class PlatformSpec:
     @classmethod
     def m2_default(cls) -> "PlatformSpec":
         return cls("rm27_m2_flat_docking_surface_v1", np.zeros(3), np.array([.18, .14]), .02)
+
+    @classmethod
+    def m2_inclined_27p5(cls) -> "PlatformSpec":
+        """The fixed 27.5 degree research contact surface.
+
+        The local +x axis points downhill and the local +z axis is the
+        outward surface normal.  The 0.03 m edge margin is recorded as
+        geometry metadata for recipe/scorer diagnostics.
+        """
+        angle = math.radians(27.5)
+        return cls("rm27_m2_inclined_27p5_contact_surface_v1", np.zeros(3),
+                   np.array([.18, .14]), .02,
+                   rotation_wxyz=np.array([math.cos(angle / 2), 0., math.sin(angle / 2), 0.]),
+                   edge_margin_m=.03)
 
 
 @dataclass(frozen=True)
@@ -135,6 +151,30 @@ class ContactTaskSpec:
                    limits["body_surface_alignment_max_deg"], limits["body_rate_max_rad_s"],
                    limits["target_plane_error_max_m"], limits["penetration_max_m"],
                    limits["normal_impulse_min_N_s"])
+
+
+@dataclass(frozen=True)
+class CTBRActionConfig:
+    """Policy-side CTBR bounds, kept separate from the frozen scorer."""
+
+    rate_limit_rad_s: float = 2.0
+    thrust_factor_min: float = 0.5
+    thrust_factor_max: float = 1.5
+
+    def __post_init__(self) -> None:
+        values = (self.rate_limit_rad_s, self.thrust_factor_min, self.thrust_factor_max)
+        if not all(math.isfinite(value) for value in values) or self.rate_limit_rad_s <= 0:
+            raise ValueError("CTBR action bounds must be finite")
+        if not 0 <= self.thrust_factor_min <= 1 <= self.thrust_factor_max:
+            raise ValueError("CTBR thrust bounds are invalid")
+
+    @classmethod
+    def baseline(cls) -> "CTBRActionConfig":
+        return cls(2.0, 0.5, 1.5)
+
+    @classmethod
+    def s4_wide(cls) -> "CTBRActionConfig":
+        return cls(6.0, 0.2, 2.5)
 
 
 @dataclass(frozen=True)
@@ -363,11 +403,13 @@ class DockingContactEvaluator:
 class NativeContactBackend:
     """One native free-flight world for one :class:`AirframeModel` instance."""
 
-    def __init__(self, airframe: AirframeModel, platform: PlatformSpec, task: ContactTaskSpec):
+    def __init__(self, airframe: AirframeModel, platform: PlatformSpec, task: ContactTaskSpec,
+                 action_config: CTBRActionConfig | None = None):
         if mujoco.__version__ != "3.12.0":
             raise RuntimeError("Use the pinned native-env MuJoCo 3.12.0 runtime")
         self.airframe, self.platform = airframe, platform
         self.profile = airframe.profile
+        self.action_config = CTBRActionConfig.baseline() if action_config is None else action_config
         self.physics_dt_s = task.physics_dt_s
         self.control_dt_s = task.control_dt_s
         self.substeps = round(self.control_dt_s / self.physics_dt_s)
@@ -411,10 +453,34 @@ class NativeContactBackend:
         if action.shape != (4,) or not np.isfinite(action).all():
             raise ValueError("Expected a finite normalized 4D action")
         normalized = np.tanh(action)
-        command = np.r_[self.profile.hover_thrust_N * (1 + .5 * normalized[3]), 2 * normalized[:3]]
-        target, saturated = allocate_ctbr(self.profile, command[None, :], self.data.qvel[None, 3:6])
+        config = self.action_config
+        # Collective zero is the physical hover command.  Keep the signed
+        # policy output centred at hover while preserving the configured
+        # asymmetric authority around it.
+        if normalized[3] >= 0.:
+            thrust_factor = 1. + normalized[3] * (config.thrust_factor_max - 1.)
+        else:
+            thrust_factor = 1. + normalized[3] * (1. - config.thrust_factor_min)
+        command = np.r_[self.profile.hover_thrust_N * thrust_factor,
+                        config.rate_limit_rad_s * normalized[:3]]
+        saturated = self.set_ctbr(command, rate_limit_override_rad_s=config.rate_limit_rad_s)
+        return normalized, saturated
+
+    def set_ctbr(self, command: np.ndarray, *, rate_limit_override_rad_s: float | None = None) -> bool:
+        """Apply a physical ``[total thrust, body rates]`` command.
+
+        This diagnostic entry point still uses the pinned FlightProfile rotor
+        thrust cap.  An optional rate limit allows S3 reachability comparisons
+        to distinguish a command-rate bound from the rotor hardware limit.
+        """
+        command = np.asarray(command, dtype=np.float64)
+        if command.shape != (4,) or not np.isfinite(command).all():
+            raise ValueError("Expected a finite physical CTBR command")
+        target, saturated = allocate_ctbr(
+            self.profile, command[None, :], self.data.qvel[None, 3:6],
+            rate_limit_override_rad_s=rate_limit_override_rad_s)
         self.data.ctrl[:] = target[0]
-        return normalized, bool(saturated[0])
+        return bool(saturated[0])
 
     def step_control(self) -> list[tuple[int, np.ndarray, list[dict]]]:
         observations = []
@@ -442,11 +508,17 @@ class ContactEnvironment:
 
     def __init__(self, airframe: AirframeModel, platform: PlatformSpec | None = None,
                  recipes: Sequence[EpisodeRecipe] | None = None, *, task: ContactTaskSpec | None = None,
-                 device: str = "cpu"):
+                 device: str = "cpu", action_config: CTBRActionConfig | None = None,
+                 observation_variant: str = "baseline"):
         self.airframe = airframe
+        self.airframe_identity = airframe.identity_sha256
         self.platform = PlatformSpec.m2_default() if platform is None else platform
         self.recipes = tuple(recipes or (EpisodeRecipe("baseline"),))
         self.device = device
+        if observation_variant not in {"baseline", "diagnostic"}:
+            raise ValueError("Unknown contact observation variant")
+        self.observation_variant = observation_variant
+        self.action_config = CTBRActionConfig.baseline() if action_config is None else action_config
         self.recipe_index = 0
         self.previous_action = np.zeros(4)
         self.episode_steps = 0
@@ -455,17 +527,23 @@ class ContactEnvironment:
         self.last_episode_trace: list[dict] = []
         self.step_error_m = 0.0
         self.task = ContactTaskSpec.m2_default() if task is None else task
-        self.backend = NativeContactBackend(airframe, self.platform, self.task)
+        self.backend = NativeContactBackend(airframe, self.platform, self.task, self.action_config)
         if not math.isclose(self.task.horizon_s / self.task.control_dt_s,
                             round(self.task.horizon_s / self.task.control_dt_s), abs_tol=1e-12):
             raise ValueError("Task horizon must contain an integer number of policy steps")
-        self._evaluator = DockingContactEvaluator(airframe, self.platform, self.task.physics_dt_s, self.task)
+        from .contact_scorer_v2 import ContactScorerV2
+        from .contact_reward import RewardConfig
+        self._scorer = ContactScorerV2(self.platform)
+        self._scorer.reset_incremental()
+        self.reward_config = RewardConfig()
         self.reset()
 
     @classmethod
     def asm2(cls, recipes: Sequence[EpisodeRecipe] | None = None, *, task: ContactTaskSpec | None = None,
-             device: str = "cpu") -> "ContactEnvironment":
-        return cls(AirframeModel.asm2(), PlatformSpec.m2_default(), recipes, task=task, device=device)
+             device: str = "cpu", action_config: CTBRActionConfig | None = None,
+             observation_variant: str = "baseline") -> "ContactEnvironment":
+        return cls(AirframeModel.asm2(), PlatformSpec.m2_default(), recipes, task=task, device=device,
+                   action_config=action_config, observation_variant=observation_variant)
 
     def _state_for_recipe(self, recipe: EpisodeRecipe) -> np.ndarray:
         platform_rotation = self.platform.rotation
@@ -484,8 +562,8 @@ class ContactEnvironment:
             self.recipe_index += 1
         state = self._state_for_recipe(recipe)
         initial_rows = self.backend.reset(state)
-        self._evaluator.reset()
-        self._evaluator.observe(initial_rows, state, 0)
+        self._scorer.reset()
+        self._scorer.reset_incremental()
         self.previous_action[:] = 0
         self.episode_steps = 0
         self.episode_result = None
@@ -502,7 +580,19 @@ class ContactEnvironment:
         velocity = platform_frame @ state[7:10]
         observation = np.r_[position, velocity, relative_quat, state[10:13], self.previous_action,
                             self.platform.normal_world, self.platform.half_size_m]
-        if observation.shape != (self.observation_dim,) or not np.isfinite(observation).all():
+        if self.observation_variant == "diagnostic":
+            rotation = rotation_matrix(state[3:7])
+            gravity_body = rotation.T @ np.array([0., 0., -1.])
+            contact_velocity = state[7:10] + np.cross(
+                rotation @ state[10:13], rotation @ self.airframe.contact_reference_body_m)
+            local_velocity = platform_frame @ contact_velocity
+            normal_speed = max(-float(self.platform.normal_world @ contact_velocity), .02)
+            tau = max(float(position[2]), 0.) / normal_speed
+            gravity_local = platform_frame @ np.array([0., 0., -self.airframe.profile.gravity_m_s2])
+            predicted_tangent_velocity = local_velocity[:2] + gravity_local[:2] * tau
+            observation = np.r_[observation, gravity_body, predicted_tangent_velocity]
+        expected_dim = self.observation_dim + (5 if self.observation_variant == "diagnostic" else 0)
+        if observation.shape != (expected_dim,) or not np.isfinite(observation).all():
             raise RuntimeError("Contact observation is non-finite or has the wrong dimension")
         return observation.astype(np.float32)
 
@@ -520,29 +610,62 @@ class ContactEnvironment:
         action = action.reshape(-1, 4)
         if action.shape != (1, 4):
             raise ValueError("The initial environment supports one registered world")
+        from .contact_reward import reward_step
+        from .contact_scorer_v2 import ContactScorerV2
         normalized_action, saturated = self.backend.set_action(action[0])
+        previous_state = self.backend.state()
         # The M2 observation names the accepted command in physical CTBR
         # order [collective, p, q, r], while the policy action is [p, q, r,
         # collective].  Keep that conversion explicit at the boundary.
         self.previous_action = np.r_[normalized_action[3], normalized_action[:3]]
         self.episode_steps += 1
+        new_samples = []
         for tick, pre_state, rows in self.backend.step_control():
-            self.episode_trace.append(dict(tick=tick, pre_state=pre_state.tolist(), records=rows))
-            result = self._evaluator.observe(rows, pre_state, tick)
-            if result is not None:
-                self.episode_result = result
-                break
-        qualified = bool(self.episode_result and self.episode_result["qualified"])
-        terminated = self.episode_result is not None
+            sample = dict(tick=tick, pre_state=pre_state.tolist(), records=rows)
+            self.episode_trace.append(sample)
+            new_samples.append(sample)
+        terminated = False
         truncated = False
-        if self.episode_result is None and self.episode_steps >= round(self.task.horizon_s / self.task.control_dt_s):
-            self.episode_result = self._evaluator.finish()
-            truncated = True
-        reward_value = 1.0 if qualified else (-1.0 if terminated or truncated else 0.0)
+        # Evaluate only the newly appended physics ticks.  At a terminal point
+        # independently rescore the saved trace to preserve the evaluator
+        # contract and catch any streaming implementation regression.
+        if self.episode_result is None:
+            candidate = self._scorer.update_incremental(new_samples)
+            terminal_reasons = {"EXPLICIT_CRASH_FLAG", "BODY_PENETRATION",
+                                "QUALIFIED", "FIRST_TOUCH_UNLOADED", "KINEMATIC_GATE"}
+            if candidate is not None and (candidate.get("outcome") == "CRASH"
+                                          or candidate.get("reason") in terminal_reasons):
+                independent = ContactScorerV2(self.platform).evaluate(self.episode_trace)
+                if independent != candidate:
+                    raise RuntimeError(f"Incremental scorer disagrees with independent evaluation: candidate={candidate!r} independent={independent!r}")
+                self.episode_result = independent
+                terminated = True
+            elif self.episode_steps >= round(self.task.horizon_s / self.task.control_dt_s):
+                candidate = self._scorer.finalize_incremental()
+                independent = ContactScorerV2(self.platform).evaluate(self.episode_trace)
+                if independent != candidate:
+                    raise RuntimeError(f"Incremental horizon result disagrees with independent evaluation: candidate={candidate!r} independent={independent!r}")
+                self.episode_result = independent
+                truncated = True
         state = self.backend.state()
+        reward_result = self.episode_result
+        if reward_result is not None and reward_result["reason"] == "FIRST_TOUCH_UNLOADED":
+            # No confirmed event exists. Use actual pre-touch state and contact
+            # point for shaping only, leaving the independent result untouched.
+            tick = reward_result["first_designated"]["tick"]
+            sample = self.episode_trace[tick - 1]
+            row = next(row for row in sample["records"] if row["group"] in {"contact_front", "contact_rear"}
+                       and row["other_geom"] == "m2_platform" and row["distance_m"] <= 0.)
+            metrics = self._scorer._metrics(np.asarray(sample["pre_state"]), np.asarray(row["position_world_m"]), row)
+            reward_result = {**reward_result, "metrics": metrics}
+        reward_value = reward_step(self._reward_state(previous_state), self._reward_state(state),
+                                   done=terminated or truncated,
+                                   scorer_result=reward_result if terminated or truncated else None,
+                                   platform=self.platform, config=self.reward_config,
+                                   airframe_reference_body_m=self.airframe.contact_reference_body_m)
         self.step_error_m = float(np.linalg.norm(state[:3] - self.platform.surface_center_m))
         info = {"saturated": saturated, "episode_result": self.episode_result,
-                "recipe_id": self._recipe.recipe_id, "airframe_identity": self.airframe.identity_sha256}
+                "recipe_id": self._recipe.recipe_id, "airframe_identity": self.airframe_identity}
         try:
             import torch
         except ImportError:
@@ -557,11 +680,18 @@ class ContactEnvironment:
             info["final_result"] = self.episode_result
             self.last_episode_trace = self.episode_trace
             info["trace_physics_ticks"] = len(self.last_episode_trace)
+            info["terminal_observation"] = self.observation()
             observation = self.reset()
         else:
             observation = self.observation()
         return observation, reward, done, timeout, info
 
+    @staticmethod
+    def _reward_state(state: np.ndarray) -> dict:
+        rotation = rotation_matrix(state[3:7])
+        return {"position": state[:3].copy(), "velocity": state[7:10].copy(),
+                "rotation": rotation, "body_rate": state[10:13].copy()}
 
-__all__ = ["AirframeModel", "ContactEnvironment", "ContactTaskSpec", "DockingContactEvaluator",
+
+__all__ = ["AirframeModel", "CTBRActionConfig", "ContactEnvironment", "ContactTaskSpec", "DockingContactEvaluator",
            "EpisodeRecipe", "NativeContactBackend", "PlatformSpec"]

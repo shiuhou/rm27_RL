@@ -1,0 +1,941 @@
+{
+  "schema": "rm27.contact.world_recipe_manifest/1",
+  "status": "REVISED_FOR_S1_S3_GEOMETRY",
+  "platform": "rm27_m2_inclined_27p5_contact_surface_v1",
+  "normal_speed_m_s": [
+    0.2,
+    0.35
+  ],
+  "world_horizontal_speed_m_s": [
+    0.3,
+    0.6
+  ],
+  "normal_distance_m": [
+    0.3,
+    0.5
+  ],
+  "family_split_policy": "whole azimuth families remain in one split; each recipe starts upstream along its world approach vector",
+  "main_splits": {
+    "train": [
+      "uphill",
+      "side_left"
+    ],
+    "dev": [
+      "side_right",
+      "diagonal_up"
+    ],
+    "test": [
+      "diagonal_plus30",
+      "diagonal_minus60",
+      "diagonal_plus110",
+      "diagonal_minus110"
+    ],
+    "exploration": [
+      "downhill"
+    ]
+  },
+  "recipes": [
+    {
+      "recipe_id": "train_uphill_vn0.20_d0.30",
+      "family": "uphill",
+      "split": "train",
+      "approach_azimuth_deg": 0.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_uphill_vn0.20_d0.50",
+      "family": "uphill",
+      "split": "train",
+      "approach_azimuth_deg": 0.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_uphill_vn0.35_d0.30",
+      "family": "uphill",
+      "split": "train",
+      "approach_azimuth_deg": 0.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_uphill_vn0.35_d0.50",
+      "family": "uphill",
+      "split": "train",
+      "approach_azimuth_deg": 0.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_side_left_vn0.20_d0.30",
+      "family": "side_left",
+      "split": "train",
+      "approach_azimuth_deg": -90.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_side_left_vn0.20_d0.50",
+      "family": "side_left",
+      "split": "train",
+      "approach_azimuth_deg": -90.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_side_left_vn0.35_d0.30",
+      "family": "side_left",
+      "split": "train",
+      "approach_azimuth_deg": -90.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "train_side_left_vn0.35_d0.50",
+      "family": "side_left",
+      "split": "train",
+      "approach_azimuth_deg": -90.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_side_right_vn0.20_d0.30",
+      "family": "side_right",
+      "split": "dev",
+      "approach_azimuth_deg": 90.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_side_right_vn0.20_d0.50",
+      "family": "side_right",
+      "split": "dev",
+      "approach_azimuth_deg": 90.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_side_right_vn0.35_d0.30",
+      "family": "side_right",
+      "split": "dev",
+      "approach_azimuth_deg": 90.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_side_right_vn0.35_d0.50",
+      "family": "side_right",
+      "split": "dev",
+      "approach_azimuth_deg": 90.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_diagonal_up_vn0.20_d0.30",
+      "family": "diagonal_up",
+      "split": "dev",
+      "approach_azimuth_deg": 45.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_diagonal_up_vn0.20_d0.50",
+      "family": "diagonal_up",
+      "split": "dev",
+      "approach_azimuth_deg": 45.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_diagonal_up_vn0.35_d0.30",
+      "family": "diagonal_up",
+      "split": "dev",
+      "approach_azimuth_deg": 45.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "dev_diagonal_up_vn0.35_d0.50",
+      "family": "diagonal_up",
+      "split": "dev",
+      "approach_azimuth_deg": 45.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "exploration_downhill_vn0.20_d0.30",
+      "family": "downhill",
+      "split": "exploration",
+      "approach_azimuth_deg": 180.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": true
+    },
+    {
+      "recipe_id": "exploration_downhill_vn0.20_d0.50",
+      "family": "downhill",
+      "split": "exploration",
+      "approach_azimuth_deg": 180.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": true
+    },
+    {
+      "recipe_id": "exploration_downhill_vn0.35_d0.30",
+      "family": "downhill",
+      "split": "exploration",
+      "approach_azimuth_deg": 180.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": true
+    },
+    {
+      "recipe_id": "exploration_downhill_vn0.35_d0.50",
+      "family": "downhill",
+      "split": "exploration",
+      "approach_azimuth_deg": 180.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": true
+    },
+    {
+      "recipe_id": "test_diagonal_plus30_vn0.20_d0.30",
+      "family": "diagonal_plus30",
+      "split": "test",
+      "approach_azimuth_deg": 30.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus30_vn0.20_d0.50",
+      "family": "diagonal_plus30",
+      "split": "test",
+      "approach_azimuth_deg": 30.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus30_vn0.35_d0.30",
+      "family": "diagonal_plus30",
+      "split": "test",
+      "approach_azimuth_deg": 30.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus30_vn0.35_d0.50",
+      "family": "diagonal_plus30",
+      "split": "test",
+      "approach_azimuth_deg": 30.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus60_vn0.20_d0.30",
+      "family": "diagonal_minus60",
+      "split": "test",
+      "approach_azimuth_deg": -60.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus60_vn0.20_d0.50",
+      "family": "diagonal_minus60",
+      "split": "test",
+      "approach_azimuth_deg": -60.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus60_vn0.35_d0.30",
+      "family": "diagonal_minus60",
+      "split": "test",
+      "approach_azimuth_deg": -60.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus60_vn0.35_d0.50",
+      "family": "diagonal_minus60",
+      "split": "test",
+      "approach_azimuth_deg": -60.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus110_vn0.20_d0.30",
+      "family": "diagonal_plus110",
+      "split": "test",
+      "approach_azimuth_deg": 110.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus110_vn0.20_d0.50",
+      "family": "diagonal_plus110",
+      "split": "test",
+      "approach_azimuth_deg": 110.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus110_vn0.35_d0.30",
+      "family": "diagonal_plus110",
+      "split": "test",
+      "approach_azimuth_deg": 110.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_plus110_vn0.35_d0.50",
+      "family": "diagonal_plus110",
+      "split": "test",
+      "approach_azimuth_deg": 110.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus110_vn0.20_d0.30",
+      "family": "diagonal_minus110",
+      "split": "test",
+      "approach_azimuth_deg": -110.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus110_vn0.20_d0.50",
+      "family": "diagonal_minus110",
+      "split": "test",
+      "approach_azimuth_deg": -110.0,
+      "world_horizontal_speed_m_s": 0.3,
+      "normal_speed_m_s": 0.2,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus110_vn0.35_d0.30",
+      "family": "diagonal_minus110",
+      "split": "test",
+      "approach_azimuth_deg": -110.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.3,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    },
+    {
+      "recipe_id": "test_diagonal_minus110_vn0.35_d0.50",
+      "family": "diagonal_minus110",
+      "split": "test",
+      "approach_azimuth_deg": -110.0,
+      "world_horizontal_speed_m_s": 0.6,
+      "normal_speed_m_s": 0.35,
+      "normal_distance_m": 0.5,
+      "world_tangent_offset_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_attitude_error_deg": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "world_body_rate_rad_s": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "exploration_only": false
+    }
+  ],
+  "manifest_sha256": "69a5ed33ca96e84b13b81950e79317734a18c81ec3b5fbf3360b5b320a93bd56",
+  "initial_position_policy": "surface tangent position = -world tangent velocity * (normal_distance / normal_speed) plus world_tangent_offset_m, so zero offset starts upstream and moves toward the target"
+}

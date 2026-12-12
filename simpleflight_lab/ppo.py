@@ -92,10 +92,18 @@ class PPO:
         self.last_episode_ticks = torch.zeros(worlds, device=device)
 
     @torch.no_grad()
-    def collect(self, env, obs):
-        batch = self.rollout
+    def collect(self, env, obs, steps=ROLLOUT_STEPS):
+        if not 1 <= steps <= ROLLOUT_STEPS:
+            raise ValueError("Rollout length is outside the allocated buffer")
+        batch = self.rollout if steps == ROLLOUT_STEPS else {
+            key: value[:steps] for key, value in self.rollout.items()}
+        self.collected_rollout = batch
         errors = torch.empty_like(batch["reward"])
-        for t in range(ROLLOUT_STEPS):
+        valid = torch.ones_like(batch["log_prob"], dtype=torch.bool)
+        bounded = getattr(env, "episode_budget", None) is not None
+        for t in range(steps):
+            if bounded:
+                valid[t] = torch.as_tensor(env.active, device=valid.device)
             for key in ("policy", "critic"):
                 batch[key][t].copy_(obs[key])
             action, old_log_prob = self.actor.sample(obs["policy"])
@@ -117,8 +125,11 @@ class PPO:
         next_value = self.normalizer.denormalize(self.critic(obs["critic"]))
         advantages, returns = compute_gae(batch["reward"], batch["done"], values, next_value,
                                           gamma=self.gamma, lmbda=self.gae_lambda)
-        batch["advantage"] = (advantages.squeeze(-1) - advantages.mean()) / (advantages.std() + 1e-8)
-        self.normalizer.update(returns)
+        selected = advantages[valid]
+        deviation = selected.std() if selected.numel() > 1 else selected.new_zeros(())
+        batch["advantage"] = (advantages.squeeze(-1) - selected.mean()) / (deviation + 1e-8)
+        self.normalizer.update(returns[valid])
+        self.valid_transitions = valid if bounded else None
         batch["return"] = self.normalizer.normalize(returns)
         completed = self.last_episode_ticks > 0
         n_completed = completed.sum().clamp(min=1)
@@ -128,11 +139,15 @@ class PPO:
         return obs, stats
 
     def update(self, before_minibatch=None):
-        flat = {k: v.flatten(0, 1) for k, v in self.rollout.items()}
+        batch = getattr(self, "collected_rollout", self.rollout)
+        flat = {k: v.flatten(0, 1) for k, v in batch.items()}
+        if getattr(self, "valid_transitions", None) is not None:
+            mask = self.valid_transitions.flatten()
+            flat = {k: v[mask] for k, v in flat.items()}
         n = flat["policy"].shape[0]
         metrics = []
         for _ in range(EPOCHS):
-            for idx in torch.randperm(n, device=flat["policy"].device).reshape(MINIBATCHES, -1):
+            for idx in torch.randperm(n, device=flat["policy"].device).tensor_split(min(n, MINIBATCHES)):
                 if before_minibatch is not None:
                     before_minibatch()
                 b = {k: v[idx] for k, v in flat.items()}

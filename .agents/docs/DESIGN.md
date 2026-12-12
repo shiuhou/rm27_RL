@@ -1,10 +1,10 @@
 # RM27 Agile Flight RL — DESIGN
 
-**Version:** 1.1
+**Version:** 1.2
 
-**Date:** 2026-11-18
+**Date:** 2026-12-06
 
-**Status:** N1/R9-A offline consumer verified, 55/55 CPU tests PASS, against locally pinned published G0 9ea80518259173c15882ae8a3ab6059eb2643336. Overall R9-A and formal RL evaluation remain BLOCKED by dataset, observation and model/protocol compatibility gaps. Historical learned baselines retained; no new training/native authorization.
+**Status:** Aligned to the independent **27.5° Surface Contact** architecture (`src/rm27_asm2/contact_environment.py`, `simpleflight_lab/ppo.py`, `src/rm27_asm2/flight.py`). Recovery is out of scope for this repository (`RM27_recovery_line`). **S0–S3 verification completed and P0 frozen (2026-12-06)**; S4 engineering preparation (proxy pre-research training path, CTBR `±6 rad/s / [0.2, 2.5]×mg`, `Reward v0` & counter-example checks) completed with **zero RL training**, pending review and budget approval.
 
 ---
 
@@ -499,19 +499,31 @@ The readout reports the equal-transition endpoint, development-selected checkpoi
 
 ## 8. Reward and Termination
 
-Reward 分為：
+**S4 Round-4（2026-12-07）**　未合格觸板扣 1.5 加連續超限平方成本，未觸板超時扣 5，CRASH 扣 24。較大的 CRASH 罰分用於將高速歪斜撞擊與實際 CRASH 排在相近位置。成功保底、折現與步成本沿用 Round-3。每段依距離連續插值初始法向速、切向速與姿態。前五段距離依序為 5–15、15–40、40–100、100–250、250–500 mm，第六段直接取 frozen world recipes。當階最近 64 個完成 episodes 的成功率達 30% 後，在接著 64 場完成期間逐步調整 reset 比例。選模用固定 proxy dev 集，詳細模型評估另含完全相同的 Round-3 診斷起點。
 
-- **Progress shaping**：相對幾何、制動準備、姿態對準、安全距離、控制平滑度等。
-- **Qualification event**：只由獨立 contact scorer 決定。
+**S4 Round-3（2026-12-07）**　設過程成本為 `C ≥ 0`，採用 `Φ = −1.5 tanh(C/1.5)`，故在 `γ = 0.995` 時，定點懸停每步最多回收 0.0075，小於步成本 0.008。成功時清零末態勢並給予 `40 + 5 × quality`，讓 500 步後的邊界成功仍有正的折現回報。其餘終止保留實際勢。兩類未合格接觸扣 6 加上五種超限量正部的平方和，切向速度的重力預測只在高度低於 0.12 m 且觸板時間不超過 0.15 s 時啟用，角速率成本係數為 0.005。未確認受載用首次指定接觸的 pre-state 與碰撞點計算 reward，正式 t_c−1 統計限於獨立評分器產生的確認事件。
+
+Round-3 在自由飛行的 3–7 mm 點火段取得起始正樣本。16 個 spawned workers 共用父進程生成的 proxy XML，各自編譯 MuJoCo world。每次升階需要當前目標階段最近 64 場成功率達 30%。升階保留較早階段的 reset。最佳 checkpoint 依固定 proxy dev 集挑選，詳細模型各分帳的測試於凍結 checkpoint 後執行。
+
+
+Reward 與獨立物理評分器嚴格分離（訓練程式只能 import reward，不得改動評分器門檻）：
+
+- **Progress shaping（Reward v0 勢函數設計，參考 `.agents/docs/contact_scorer_reward_template.py`）**：
+  - 勢函數差分與明確的任務成本分開解讀。歷史 R4 實碼以 gamma=0.995、僅 SUCCESS 終止勢能歸零；其他終止保留真實勢能，故不具全結局相同終端勢能的策略不變性保證。
+  - `RewardConfig.finite_horizon_candidate()` 是 opt-in、尚未訓練的有限 3 s 時域候選：gamma=1，所有結局終端勢能為零。固定起點的 shaping 總和為 −Phi(s0)，不改變該有限時域基礎回報的策略排序；step_cost 與結局成本屬基礎目標，不能一併稱作策略不變 shaping。從 R4 折現目標切換到此目標本身仍是研究變更，未宣稱不變。歷史預設保留以精確重現 checkpoint 評估；候選僅在離線審查後方可接入新實驗，learner gamma 必須一致。
+  - $\Phi(s) = -\bigl[\, w_d d_{\text{belly}} + g(d_{\text{belly}})\bigl(w_\theta \theta^2 + w_v (s_n - s^*(d_{\text{belly}}))^2 + w_t v_{t,\text{pred}}^2 + w_\omega \|\omega\|^2\bigr) \,\bigr]$：
+    1. 使用**機腹名義接觸點**到目標區中心的距離 $d_{\text{belly}}$（而非 COM）。
+    2. 鄰近門控 $g(d) = \exp(-d/d_0)$：遠處不壓制必要轉姿與水平接近，近處才加權對齊與減速。
+    3. 以角度平方 $\theta^2$ 取代 $1 - \cos\theta$（修正舊 `phase4` 對齊項與距離項約 240 倍量級失衡及近零梯度消失）。
+    4. 期望法向接近速度 $s^*(d) > 0$ 隨距離縮小而非零；並針對 27.5° 斜面加入接觸時刻切向速度預測 $v_{t,\text{pred}} \approx v_t - g\sin\alpha \cdot \tau$（$\tau = d_n / \max(s_n, \varepsilon)$）。
+- **Qualification / Crash 事件獎懲**：僅當獨立評分器判定 `SUCCESS` 時才給 $R_{\text{success}} \cdot q$（$q \in (0, 1]$ 反映 $\theta, s_n, \|\omega\|$ 餘量）；`CRASH` 扣 $R_{\text{crash}}$；主動放棄／超時不得高於嘗試價值。
+- **約束式 RL（M2/M3 候選）**：可將接觸瞬間 $s_n, v_t, \|\omega\|$ 超限作為 CMDP 成本（`contact_cost`），以拉格朗日乘子強制安全邊界。
+- **開訓前反例檢查**：須用腳本化軌跡驗證（同起點比較）懸停低於慢速合格接觸、高速撞板低於慢速合格接觸、質心靠近而機腹未觸無成功獎勵、轉姿不被壓制、主動放棄不更划算。
 
 避免：
-- 單調鼓勵距離變小而懲罰必要的繞行/旋轉。
-- timeout 時仍可取得成功 bonus。
-- 提前失敗比繼續控制更有利。
-- proximity-only success。
-- reward improvement 被誤報為 task success。
-
-Reward 具體形式須在新 contact contract 和 observation 定義後設計，並以固定 evaluator 驗證。
+- 單調鼓勵距離變小或保持水平而懲罰 27.5° 必要轉姿。
+- 僅靠「有碰觸」就給成功獎勵。
+- 以訓練 reward 上升代替獨立評分器成功率。
 
 ## 9. Contact Geometry and Scoring Architecture
 
@@ -601,6 +613,27 @@ OPENBLAS_NUM_THREADS=2 PYTHONPATH=src \
 
 Use `--geometry detailed` for the matched immutable reference. Benchmarks use a plane fixture, 50 warmup steps and 200 measured physics steps per reporting mode. The Field suite separately checks the registered target at matched starts. Both modes use the same provisional plant.
 
+### 9.6 27.5° Two-Layer Contact Environment, Scorer v2 & Observation/Recipe Design
+
+**S4 Round-2（2026-12-07）**　令 `u = tanh(raw_collective)`。`u ≥ 0` 時使用 `1 + u × (max − 1)`，`u < 0` 時使用 `1 + u × (1 − min)`，單位為懸停推力。寬限幅的零點從 Round-1 的 1.35 mg 修正為 1.0 mg，原對稱基線的整段映射維持相同。Round-2 checkpoint 將解碼標記為 `hover_centered`。課程以最近 32 場訓練結果決定後續 reset 的抽樣比例，每次升階後累積新的窗口。
+
+
+本工作樹以 `src/rm27_asm2/contact_environment.py` 為可複用任務與機體分離接口（`AirframeModel.asm2()` ＋ `PlatformSpec` ＋ `ContactTaskSpec` ＋ `ContactEnvironment`）：
+
+1. **27.5° 斜面平台約定與驗證**：
+   - 以相對水平面傾角 $\alpha = 27.5^\circ$（$\cos\alpha \approx 0.887$、$\sin\alpha \approx 0.462$、$\tan\alpha \approx 0.521$）建立固定剛性非黏附平台（`PlatformSpec` 繞世界 $y$ 軸旋轉 `[cos(α/2), 0, sin(α/2), 0]`，法向 $\mathbf n = (\sin\alpha, 0, \cos\alpha)$ 指向自由空間，平台座標 $+x$ 指向下坡、$-x$ 指向上坡；須以單元測試驗證 `normal_world[2] == cos(27.5°)`）。
+   - 斜面物理特性（`INFERENCE`）：機腹貼合時推力 $\parallel \mathbf n$ 無法抵消沿坡重力分量 $g\sin\alpha \approx 4.53\text{ m/s}^2$，因此進場需具上坡方向水平分量與精確轉姿時機。
+2. **評分器敏感度與 Scorer v2 修正（P0-1 / P0-2）**：
+   - 現有 `DockingContactEvaluator.observe()` 要求相距約 4.8 cm 的 `contact_front` 與 `contact_rear` 在 `load_delay_max_s = 1 ms` 內同時受載，於 `0.1–0.35 m/s` 對應隱含 pitch 容許僅約 **0.12°–0.42°**，掩蓋了 8° 對齊門檻。
+   - 步驟：**S0** 先於水平平台零動作掃描 $(v_n, \delta)$ 實測有效對齊窗；若確認該效應，再建立版控 **Scorer v2**（參數化雙組受載窗 $W$、確保對齊門檻 $\delta\theta$ 為真實約束、拆分 `FIRST_TOUCH_UNLOADED` 與 `SECOND_GROUP_NOT_LOADED`、`t_c - 1` 物理步判定運動學門檻，並可選擇保留合格後短視窗原始狀態供診斷參考）。
+3. **世界座標進場 Recipe 與方位角切分**：
+   - 新增世界座標入口參數（進場方位角相對上坡方向、世界水平速度 $v_h$、法向距離、世界座標姿態、角速度與高度／側偏），內部轉為平台座標初態。
+   - 按進場方位角 family 切分 train（如正上坡 $0^\circ$、$\pm 45^\circ$）／dev（如 $\pm 90^\circ$）／test（未見方位角如 $\pm 70^\circ$、三軸組合及探索用下坡），並以難度分層支援反向課程。
+4. **觀測與控制鏈對照**：
+   - 基線沿用 22 維平台相對狀態（位置、速度、相對四元數、角速度、上一筆已接受 CTBR、平台法向、半尺寸）。
+   - 機體座標重力方向（3 維）與預測切向速度 $v_{t,\text{pred}}$ 列為獨立 P1 消融／診斷變體（標示特權／估測依賴，不同時混入 baseline）。
+   - S4 訓練將 CTBR 動作空間擴展至 **`±6.0 rad/s`、`[0.2, 2.5] × mg`**（`3.48255 N < 4.4145 N` 硬體上限、原生 `20.0 rad/s` 上限內；保留 `±2.0 rad/s` 作嚴格基線對照）；預算以 **episode 數與實際量測 physics steps/s** 管理（3.0 s / 0.1 ms = 30,000 steps/episode），S4 預研訓練使用現有 3,521-entry proxy manifest（實測編譯為 3,522 geoms，4 worker throughput 估算沿用 `26,713.4 steps/s`），正式評估固定回詳細 11,889-geom MuJoCo 模型（4 worker 約 `3,888.6 steps/s`）。原文件中的 3,536-geom 文字與 manifest 不一致，保留差異於 S4 prep artifact。
+
 ## 10. Learning Algorithm Strategy
 
 - PPO：第一個 baseline。
@@ -657,20 +690,18 @@ CAD / Physical Characterization
 | ADR-005 | Witness states allowed; teacher actions not required | PROPOSED | Research objective changes |
 | ADR-006 | Isaac training candidate, MuJoCo independent evaluation | PROVISIONAL | New conformance / throughput evidence |
 | ADR-007 | Recovery is separate branch | PROPOSED | Integrated mission evidence justifies coupling |
-| ADR-008 | Consume official 5060 G0 release; RL observation/action/PPO remain local | PUBLISHED BLOBS PINNED; OFFLINE CONSUMER PASS; FORMAL DATASET BLOCKED | Admitted published scenarios and model/observation compatibility verified |
-| ADR-009 | N1/R9-A/B fixed-handover first; selector deferred to G3 | CPU PROTOCOL PREPARATION; FORMAL EVALUATION NOT_RUN | Multi-source capability and retention evidence |
+| ADR-008 | Consume official 5060 G0 release; RL observation/action/PPO remain local | HISTORICAL / FROZEN | Only if returning to N1/R9 shared G0 track |
+| ADR-009 | N1/R9-A/B fixed-handover first; selector deferred to G3 | HISTORICAL / FROZEN | Only if returning to N1/R9 shared G0 track |
+| ADR-010 | Independent 27.5° surface contact benchmark (`Approach → Brief Valid Underside Contact`); Recovery excluded to `RM27_recovery_line` | ACTIVE | Contact PoC & M2/M3 baseline established |
+| ADR-011 | Separate versioned `ContactScorerV2` (3-step sustained single-group load, `t_c-1` kinematics, secondary dual-group window `W`, Crash/Miss/Success/Invalid) from Potential Shaping `Reward v0`; widen S4 CTBR to `±6 rad/s, [0.2, 2.5]×mg` with proxy pre-research / detailed formal eval | FROZEN (2026-12-06) | New actuator characterization or hardware test evidence requires re-freeze |
 
 ## 14. Open Design Questions
 
-- Exact CAD-defined underside contact patch.
-- Whether the red/yellow underside structure is itself the full contact shell or a subassembly.
-- CAD mass / COM / inertia supplied; physical calibration and thrust / motor response unknown.
-- PX4 rate-loop bandwidth and CTBR mapping.
-- Target armor geometry and official contact judgement details.
-- Navigation-achievable handover distribution.
-- Required temporal observation architecture.
-- Whether one policy or skill hierarchy is best inside the agile phase.
-- Contact proxy fidelity and PhysX–MuJoCo conformance.
+- **P0 凍結狀態（2026-12-06 已凍結）**：`s_n ∈ [0.02, 0.35] m/s`、`v_t <= 0.25 m/s`、`δ <= 8.0°`、`||ω|| <= 1.5 rad/s`、`k_confirm = 3`、`first_load_delay = 1.0 ms`、邊緣餘量 `0.03 m`、`t_end = 3.0 s`、`crash_penetration = 0.005 m`；`W = 1.6 ms` 僅作次要品質診斷。
+- **世界座標進場範圍與下坡組**：36 筆 frozen manifest (`69a5ed33...`)：`train (0°/-90°)`、`dev (90°/45°)`、`test (+30°/-60°/+110°/-110°)`，高難度 `180°` downhill 保留於獨立 `exploration` split。
+- **CTBR 權限決議**：S3 `±6 rad/s, [0.2, 2.5] × mg` 取得首筆原生 MuJoCo `SUCCESS`（`v_t = 0.097917 m/s`），正式採納為 S4 動作上界（保留 `±2 rad/s` 作對照）。
+- **Rollout 吞吐決議**：S4 第一輪 PoC 先用現有 3,521-entry proxy（實測編譯 3,522 geoms）訓練，正式評估與驗證固定回 `11,889-geom` 詳細模型。3,536-geom 的歷史文字與目前 manifest 不一致，待另行釐清，不以重複 contact meshes 補數。
+- **S3 後續工程小項（S4 前製順手修補）**：修正 `run_baselines.py` `projected_tau_guidance` 第 85 行推力軸向投影，並在訓練環境接入 `ContactScorerV2`、`Reward v0` 與 5 項反例檢查。
 
 ### Regional update balancing experiment
 
@@ -681,3 +712,13 @@ The completed weighted candidate raised braking loss mass from 20.3% to 46.5%, b
 ### R8 BC initialization experiment
 
 `demonstration_learning.py` extracts exact native45-D observations and inverse-tanh CTBR labels from complete saved successful trajectories. Fixed-variance Gaussian supervised loss changes Actor mean parameters only. Two original-source-excluded validation folds select a bounded epoch count; final refit uses all seven demonstrations and25 successful autonomous retention traces, with equal demo/retention mass and source/trajectory balancing. `r8_experiment.py` replaces only B initial Actor mean weights; both arms restore identical Fixed A critic, ValueNorm, log standard deviation and parent PPO Adam states. BC uses a separate discarded optimizer. Ordinary PPO has no imitation term. Native development selection is frozen before held-out evaluation.
+
+### 完整進場研究準備接口（2026-12-09）
+
+`ContactEnvironment.step()` 自動 reset 前在 info 保存 `terminal_observation`，reset observation 仍是下一 episode 起點；GAE 的 terminal 與 rollout 邊界須分開處理。原生接觸資格仍由凍結 ContactScorerV2 決定。
+
+`ContactSearchModel` 僅是批次無碰撞候選搜尋器：由混控後轉子推力、重力、剛體慣量及馬達遲滯推進；不得添加與推力軸無關的切向控制力。5 ms 控制、2.5 ms 積分與平面穿越目標只是近似，所有候選須原生碰撞驗證，不能用搜尋失敗宣告不可達。保留既有歷史搜尋腳本作實驗再現，本輪新搜尋入口使用修正後模型。
+
+評分時序稽核發現目前 t_c−1 使用受載確認前一 tick 的 pre_state，可能已在首次碰撞之後；「碰撞前未受擾動」文字契約與此實作有差異。P0 不因此自動改版，待研究裁決。敏感度分析固定確認接觸幾何、只改狀態時刻，不能冒充正式重評。
+
+示範輔助候選只使用 train 原生合格軌跡；學生推論不可讀 teacher action、階段或參考軌跡。需對照冷啟動 PPO、BC 初始化 PPO 與凍結 BC，使用完整原始 train resets；資料覆蓋、標籤時序與實驗預算未審查前不執行學習。相關實測與限制見 CONTACT_ROADMAP 的完整進場重建節。

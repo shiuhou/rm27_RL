@@ -2,6 +2,7 @@
 
 import unittest
 
+import mujoco
 import numpy as np
 
 from rm27_asm2.contact_environment import (AirframeModel, ContactEnvironment, DockingContactEvaluator,
@@ -13,6 +14,12 @@ class ContactEnvironmentContractTests(unittest.TestCase):
     def test_platform_rejects_adhesion(self):
         with self.assertRaises(ValueError):
             PlatformSpec("adhesive", np.zeros(3), np.ones(2), .02, adhesion=True)
+
+    def test_27p5_platform_normal_and_edge_margin(self):
+        platform = PlatformSpec.m2_inclined_27p5()
+        self.assertAlmostEqual(platform.normal_world[2], np.cos(np.deg2rad(27.5)), places=12)
+        self.assertAlmostEqual(platform.edge_margin_m, .03)
+        self.assertEqual(platform.half_size_m.tolist(), [.18, .14])
 
     def test_asm2_model_identity_contains_instance_sources(self):
         model = AirframeModel.asm2()

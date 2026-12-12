@@ -1,31 +1,35 @@
 # RM27 Agile Flight RL — SPEC
 
-**Version:** 1.1
+**Version:** 1.2
 
-**Date:** 2026-11-18
+**Date:** 2026-12-06
 
-**Status:** N1/R9 alignment complete; published G0 contracts pinned locally at 9ea80518259173c15882ae8a3ab6059eb2643336. R9-A offline consumer PASS (55/55 CPU tests); overall R9-A, formal RL evaluation and R9-B remain BLOCKED by the published dataset and compatibility gaps. Historical R8 and demonstration-regularized R9 remain Scientific No-Go; no new training/native budget.
-**Research direction:** Contact-Constrained Agile Surface Interception
+**Status:** Aligned to the 2026-12-04/06 independent **27.5° Surface Contact** benchmark (`Approach → Brief Valid Underside Physical Contact`). Recovery is completely decoupled and handled independently in `RM27_recovery_line` (out of scope for this plan). **S0–S3 verification and S4 pre-training checks completed, P0 thresholds frozen, and S4 Round-1 (`22D` baseline, `1,024` proxy episodes + detailed evaluation) authorized (2026-12-06).** Historical N1/R9, R8/R9/R9.1, and Ver2 results remain preserved as legacy evidence.
+**Research direction:** Contact-Constrained Agile Surface Interception (Independent 27.5° Perching / Docking Benchmark)
 
 ---
 
 ## 1. Purpose
 
-本文件定義 RM27 Agile Flight RL 的研究目標、任務範圍、核心需求、硬性約束及驗收原則。它是本專案的需求基準；具體架構見 `DESIGN.md`，階段與依賴見 `ROADMAP.md`。
+本文件定義 RM27 Agile Flight RL（`contact_line`）的研究目標、任務範圍、核心需求、硬性約束及驗收原則。它是本工作線的需求基準；具體架構見 `DESIGN.md`，階段與依賴見 `CONTACT_ROADMAP.md`，當前執行步驟見 `.agents/plans/PLAN_CONTACT.md`。
 
-本專案不是單純追求較高 PPO reward，而是研究如何讓微型四旋翼在受限室內環境中，透過 closed-loop learning 完成物理可行、可驗證的敏捷接觸機動。
+**研究物件名稱（2026-12-05 統一）：** 本專案的目標接觸面統一稱為「研究接觸面」（research contact surface）。較早競賽／實戰背景用語不作為本次獨立停棲／對接研究的需求來源。
 
 ## 2. Research Problem
 
 ### 2.1 Working problem statement
 
-**Can a resource-constrained quadrotor learn a closed-loop agile manoeuvre that coordinates translation, large attitude rotation, terminal braking and controlled physical contact with a designated surface, from a validated navigation handover state, under realistic actuator and contact dynamics?**
+**讓固定的 142 g ASM2 四旋翼在飛行過程中，從不同而合理的初始狀態出發，自主安排進場、末端姿態調整與制動，完成與固定 27.5°（相對水平面）研究接觸面的短暫、有效機腹物理接觸。**
 
-2026-11-18 對齊的完整研究問題：在導航實際可達、且具有物理可行性證據的一組帶速進場狀態中，RL 能覆蓋多大的狀態範圍，完成 **qualified first contact → safe separation → stable recovery**？與 Non-RL 使用相同 scenario／模型身份及驗收語義比較。物理可行性與控制器能力均以有限實證表達，不宣稱已認證 reachable set。既有 first-contact 結果維持原任務語義。
-
-中文暫定名稱：**接觸約束敏捷表面攔截**（Contact-Constrained Agile Surface Interception）。
-
-「Perching」是重要先行研究類別。既有 RL benchmark 的 terminal event 是合格首次物理接觸；完整研究任務還要求分離與穩定恢復，不要求在表面持續附著或停留。
+**2026-12-04/05 八項共識與範圍邊界：**
+1. **Task Formulation（Feasibility First）**：固定機體與固定 27.5° 平台，專注取得「接近 → 短暫有效機腹接觸」閉環能力；允許放棄（Miss/Abort），但放棄不計成功；暫不追求最短時間、路徑、能耗或動作平滑，不要求長時間貼合。觸後恢復完全交由獨立的 `RM27_recovery_line` 處理，不納入本工作樹的任務或驗收。
+2. **Learning Paradigm**：主要成果為 Learned Policy，學習方法保持開放（RL、軌跡最佳化／示範輔助、物理先驗或可微學習皆可），不永久鎖死純 PPO；教師示範成本與資料依賴須明示，評估時由凍結學生獨立閉環控制。
+3. **Training Distribution**：Semi-automatic Curriculum（以同一 Contact 任務內的初態混合與進階／反向擴展為主），早期即涵蓋多樣起點，不要求逐關 100% 才前進；測試集不隨權重漂移。
+4. **Observation**：優先使用與未來可部署資訊相容的理想觀測；任何額外特權／模擬輔助量（如預測切向速度）須明示依賴並獨立對照；History 依資訊缺口啟動，不預定 GRU/TCN。
+5. **Action / Control**：Structured Learned Control 優先（保留可信 CTBR／角速率內環／混控與馬達動態，Policy 負責進場、轉姿與制動決策；不要求立即接 PX4）。
+6. **Learning Objective**：Guided Learning（物理先驗、勢函數 shaping、約束成本與專家輔助可用於引導學習），但訓練訊號與獨立物理評分器完全分離。
+7. **Policy Architecture**：Minimum Sufficient Complexity（有明確資訊或表示缺口才增加容量／記憶）。
+8. **Evaluation**：PoC First，再建 Reliable Baseline；完整分列 `SUCCESS`、`MISS`、`CRASH`、`INVALID`（及不可達案例），並對照簡單基線與父策略。
 
 ### 2.2 Mission context
 
@@ -128,19 +132,20 @@ Navigation 負責提供可行的接管狀態；Agile Policy 必須在接管後�
 
 ### 5.3 Contact admissible set
 
-新任務的有效接觸集合至少需要考慮：
+**2026-12-05 27.5° 獨立對接任務規範（取代「首次非機腹碰觸即一刀判死」的舊規則）：**
 
-- 合法底部區域是否發生真實物理接觸。
-- 首次接觸部件是否符合允許條件。
-- 接觸位置及投影重合程度。
-- 接觸面局部法線與目標表面法線的關係。
-- Normal / tangential relative velocity。
-- Contact impulse、penetration 及 rebound。
-- Body angular rate。
-- 是否有 forbidden contact。
-- 是否違反安全空間或機體限制。
+- **固定幾何與位置**：平台為固定 **27.5°**（相對水平面）有限剛性非黏附表面（法向 $\mathbf n$ 指向自由空間，機體於上方、機腹朝下）。有效接觸須落於平台有效區域內且保留邊緣餘量，機腹有效接觸組包含 ASM2 的 14 個 `contact_front` 與 1 個 `contact_rear` patches。
+- **Pre-contact 判定時刻**：運動學門檻一律取**事件確認起點 $t_c$ 的前一個物理步（$t_c - 1$）**，不得使用已被碰撞改變的碰後狀態。
+- **事件與結果四分類（`CRASH > SUCCESS > MISS`，`INVALID` 另列）**：
+  - `CRASH`：觀察截止 $t_{\mathrm{end}}$ 內命中事前定義硬失敗代理（越界、槳葉／機身嚴重撞擊、過大衝擊力代理或翻覆）；即使過程中曾碰觸目標也不可洗掉。
+  - `SUCCESS`：無 `CRASH`，且於 `first_load_delay_s <= 1.0 ms` 內在任一指定接觸組（`contact_front` 或 `contact_rear`）連續 `k_confirm = 3` 個物理步達 `normal_impulse >= 1e-7 N·s`，同時在 $t_c - 1$ 通過對齊誤差 $\delta\theta \le 8.0^\circ$、法向接近速度 $s_n \in [0.02, 0.35]\text{ m/s}$、切向速度 $v_t \le 0.25\text{ m/s}$、角速度 $\|\omega\| \le 1.5\text{ rad/s}$、平面/穿透誤差（`plane_error <= 0.6 mm`, `penetration <= 0.25 mm`）與區域位置（含 `0.03 m` 邊緣餘量）；雙組受載時間差 $W = 1.6\text{ ms}$ 僅保留為次要品質診斷指標。
+  - `MISS`：未達 `SUCCESS` 且未 `CRASH`（細分無指定接觸、受載超時延遲、未對齊、法向/切向過快或不足、角速過高、區域外、超時或主動放棄）。
+  - `INVALID`：數值發散或資料截斷；不計入 `CRASH` 也不從分母刪除，修復後按原配置補測。
+- **非指定部位先碰**：其他部位先碰僅記錄為事件，不單獨自動否決整趟；後續合格機腹事件仍可成立（除非觸發 `CRASH`）。
+- **碰後資料保留（僅診斷記錄，不做 M1 gate）**：可選擇於合格接觸後保留有限短視窗 $T_{\mathrm{obs}}$ 的原始物理狀態與回彈／接觸力記錄，供未來研究參考；本階段不設恢復或持續停留要求。
+- **P0 凍結表（2026-12-06 使用者拍板凍結）**：以上 `ContactScorerV2` 數值、$t_{\mathrm{end}} = 3.0\text{ s}$ 及 `CRASH` 代理條件（`crash_penetration_m = 0.005 m` 或顯式 Crash flag）正式凍結為 P0 基準（詳見 `.agents/plans/PLAN_CONTACT.md` §0），評分器與訓練腳本維持嚴格分離。
 
-`configs/rm27_asm2_contact.json` 凍結 Phase 2 的 provisional engineering thresholds。正式比賽判定及硬體驗收門檻仍為 TBD，依規則、機械結構及實測另行確認。
+歷史 `configs/rm27_asm2_contact.json` 之 Phase 2 provisional thresholds 僅保留供該版本合約參考與敏感度掃描（S0），不在未驗證有效對齊窗前直接當作斜面 RL 任務門檻。
 
 ### 5.4 Independent qualification
 
@@ -283,20 +288,14 @@ CAD estimates、manufacturer specifications、bench measurements 和 inferred pa
 
 | Item | Status |
 |---|---|
-| Research direction | N1/R9 shared fixed-handover capability first; autonomous handover and full recovery are future gates |
-| Complete new-airframe CAD | ASM2 STEP RECEIVED; focused collision/mass review completed; full design freeze pending |
-| New-airframe mass / inertia | User-reported measured 142 g; full inertia and rotor centers CAD_ESTIMATE; actuator calibration pending |
-| New full-underside geometry | Existing ASM2 legal 15-patch engineering contract retained; no geometry changes authorized |
-| New simulation model | Provisional isolated ASM2 flight baseline verified in Isaac and native MuJoCo; detailed collision candidate preserved |
-| New contact scorer | ASM2 provisional first-contact contract implemented for native MuJoCo |
-| New handover set | Finite navigation-reached sample set verified in native simulation |
-| Learned baseline | Phase 4 checkpoint-186368.pt retained; Fixed A is continuation reference |
-| Historical R8 / R9 / R9.1 | Completed No-Go under their original definitions; evidence preserved |
-| Shared G0 local identity | 9ea80518259173c15882ae8a3ab6059eb2643336; 0.1.0-draft / PROPOSED; 80 published files pinned locally; acquisition provenance retained |
-| Shared G0 dataset / formal RL evaluation | BLOCKED: published 3 diagnostic records, 1 dev family, 0 admitted recorded scenarios; unpublished closure is separate evidence |
-| R9-A consumer | Offline PASS, 33 official + 22 local CPU tests; overall R9-A BLOCKED; receipt .agents/runs/n1-r9-a/results.json; no Actor or plant changes |
-| New contact RL training | NOT_AUTHORIZED; historical training budgets closed |
-| Legacy evidence preservation | REQUIRED |
+| Research direction | Independent **27.5°** surface contact (`Approach → Brief Valid Underside Contact`); Recovery out of scope (`RM27_recovery_line`) |
+| Complete new-airframe CAD | ASM2 STEP RECEIVED; 142 g detailed MJCF & 3,521-hull proxy pinned |
+| New-airframe mass / inertia | User-reported measured 142 g; full inertia and rotor centers CAD_ESTIMATE; CTBR/actuator limits under review for 27.5° agility |
+| Contact platform & scorer | 27.5° `PlatformSpec`, S0–S3 verified, and `ContactScorerV2` implemented (`28/28` unit tests pass) |
+| P0 Success / Crash / CTBR freeze | **FROZEN (2026-12-06)** — see `.agents/plans/PLAN_CONTACT.md` §0 (`s_n ∈ [0.02, 0.35]`, `v_t ≤ 0.25`, `δ ≤ 8°`, `ω ≤ 1.5`, `CTBR ±6 rad/s / [0.2, 2.5]×mg`) |
+| Learned baseline | Historical Phase 4 (`checkpoint-186368.pt`) & Fixed A retained as reference; no valid 27.5° multi-start Contact policy yet |
+| New contact RL training | **ROUND_1_AUTHORIZED (2026-12-06)** — `22D` baseline, max `1,024` proxy episodes (`3,522`-geom proxy, 4 spawned workers) + `11,889`-geom detailed evaluation; continuation to `2,048–4,096` episodes gated on Round-1 diagnostics |
+| Legacy evidence preservation | Preserved in git commit `128880a8` and cold archive `/home/dsa-cli/ceo_pj/RM27_Agile_Flight_RL_Project` |
 
 ## 14. Change Control
 

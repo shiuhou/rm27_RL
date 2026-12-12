@@ -138,6 +138,8 @@ def allocate_ctbr(
     profile: FlightProfile,
     command: np.ndarray,
     body_rates: np.ndarray,
+    *,
+    rate_limit_override_rad_s: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Allocate batched physical [T_N, p, q, r] in FLU and flag motor clipping."""
     command = np.asarray(command, dtype=np.float64)
@@ -147,7 +149,9 @@ def allocate_ctbr(
     if not np.isfinite(command).all() or not np.isfinite(body_rates).all():
         raise ValueError("CTBR commands and measured body rates must be finite")
     collective = np.clip(command[:, :1], 0.0, 4.0 * profile.max_rotor_thrust_N)
-    rate_limit = profile.native_rate_limit_rad_s
+    rate_limit = profile.native_rate_limit_rad_s if rate_limit_override_rad_s is None else float(rate_limit_override_rad_s)
+    if not math.isfinite(rate_limit) or rate_limit <= 0:
+        raise ValueError("The CTBR rate limit must be finite and positive")
     setpoint = np.clip(command[:, 1:], -rate_limit, rate_limit)
     angular_accel = profile.rate_gain_per_s * (setpoint - body_rates)
     inertia = profile.inertia_kg_m2

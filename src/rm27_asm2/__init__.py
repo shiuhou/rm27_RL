@@ -1,1 +1,1 @@
-"""ASM2 collision candidate. No flight policy, reward, or task qualification."""
+"""ASM2 contact environment, independent scorer, and S4 preparation interfaces."""

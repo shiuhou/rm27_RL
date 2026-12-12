@@ -1,10 +1,10 @@
 # RM27 Agile Flight RL — ROADMAP
 
-**Version:** 1.1
+**Version:** 1.2
 
-**Date:** 2026-11-18
+**Date:** 2026-12-07
 
-**Status:** N1/R9 plan alignment complete; R9-A offline consumer PASS (55/55 CPU tests) against published G0 9ea80518259173c15882ae8a3ab6059eb2643336, acquired locally. Published scenarios are diagnostic-only with no admitted recorded cases; overall R9-A, formal RL evaluation and R9-B remain BLOCKED. Phase 4 baseline and Fixed A retained; historical R8/R9 closed No-Go. No new training/native authorization.
+**Status:** Clean shared ASM2 base committed (`6dd5623c`) in `/home/dsa-cli/ceo_pj/RM27_contact_line`; Recovery is handled independently in `/home/dsa-cli/ceo_pj/RM27_recovery_line` and excluded from this Contact roadmap. Active research focus is the **27.5° Independent Surface Contact** benchmark (`Approach → Brief Valid Underside Physical Contact`). **S0–S3 verified, P0 frozen, S4 pre-training prep passed (39/39 tests), and authorized S4 Round-1 completed with 1,024 22D proxy episodes and independent detailed evaluation. Round-2 completed with 1,014 formal proxy episodes. Frozen detailed test and train success counts were 0/16 and 0/8. Round-3 completed 400,000 transitions. Best and final detailed test each scored 0/16. Round-4 completed its 400,000-transition budget. Both detailed checkpoints scored 0/16 on frozen test and 0/8 on train. Multi-start PoC remains open. Further training and 27D await authorization.** Historical N1/R9, R8/R9/R9.1, and Ver2 evidence preserved as legacy reference.
 
 ---
 
@@ -13,11 +13,60 @@
 - Milestone describes a capability/result, not a list of coding tasks.
 - Each milestone has an explicit deliverable and evidence-based exit gate.
 - A milestone is not PASS merely because code exists or training completed.
-- Training does not start until the new airframe, contact task and evaluator are sufficiently defined.
+- Training does not start until the 27.5° platform, Scorer v2 thresholds (P0), throughput, baselines, and reachability labels are defined and verified (`S0–S3`).
 - Old-model results remain historical evidence and are not silently transferred to the new model.
-- Independent work may proceed in parallel only when dependencies allow it.
+- Contact (`RM27_contact_line`) advances independently without Recovery coupling; Recovery belongs to `RM27_recovery_line`.
 
 ## 2. Overall Roadmap
+
+### 2.0 Active 27.5° Contact Benchmark Roadmap (S0–S5 / M1–M4, 2026-12-05)
+
+| Stage | Milestone | Status | Gate / Deliverable |
+|---|---|---|---|
+| **S0** | Scorer Alignment Sensitivity Sweep | `PASS` (2026-12-06, zero training, MuJoCo 3.12.0) | 36-case rerun. `QUALIFIED=13`, `UNLOADED_FIRST_TOUCH=11`, `NO_SIGNED_TOUCH=12`, median CPU throughput `3,635.6` physics steps/s. See `.agents/runs/contact-s0-sweep/summary.md` |
+| **S1** | Scorer v2 & 27.5° `PlatformSpec` | `PASS` (2026-12-06, zero training, P0 frozen) | Sustained single-group load event (`k=3`), `t_c-1` kinematics, `δ=4°/8°` qualified, `δ=10°/15°` rejected; dual-group timing secondary. See `.agents/runs/contact-s1-window/summary.md` |
+| **S2** | World-Frame Recipes, Split & Throughput | `PASS` (2026-12-06, zero training) | 36 revised recipes (`69a5ed33...`), unseen test azimuths `+30/-60/+110/-110°`, 180° exploration. Detailed `3,888.6 steps/s`, proxy `26,713.4 steps/s` @ 4 workers. See `.agents/runs/contact-s2/summary.md` |
+| **S3** | Simple Baselines & Reachability Labels | `PASS_WITH_NOTED_LIMITS` (2026-12-06, option A accepted) | `wide_rate6_thrust0.2_2.5` achieved native `SUCCESS` (`v_t = 0.097917 m/s <= 0.25`) proving physical reachability; noted `projected_tau_guidance` missing projection & `simulate_reduced` symmetry gaps to clean in S4 prep. See `.agents/runs/contact-s3/summary.md` |
+| **S4 (M1)** | Multi-start 27.5° contact PoC | `ROUND_4_COMPLETE_PENDING_REVIEW` (2026-12-07) | 22D, 400,000 transitions. Proxy SUCCESS 132/314 at 5–15 mm, 9/557 at 15–40 mm. Both detailed checkpoints scored 4/8 and 0/8 respectively on those diagnostics. At 15–40 mm best had 8 unloaded contacts and final had 8 misses without designated touch. R3 and R4 both scored 0/16 frozen test, 0/8 frozen train and 8/8 on the original R3 ignition starts. R4 final had 1 test and 3 train crashes. PoC pending. |
+| **S5 (M2–M3)** | Contact Parameter Sensitivity & Multi-Seed Baseline | `NOT_STARTED` | Contact parameter sweep ($e, \mu$, stiffness) without retraining; initial-state/azimuth expansion with old-set retention; multi-seed reproducible Contact baseline |
+
+### 既有 Contact RL 能力承接判別（2026-12-09）
+
+`SOURCE_AUDIT_COMPLETE / DYNAMIC_COMPARISON_BLOCKED`，artifact `contact-carryover-20261209`。已批准零訓練、最多 64 次詳細 rollout／2 小時模擬；本輪 **0 次 rollout、0 training transitions、0 policy updates**。五項純離線來源／清單／失敗契約測試於鎖定容器 5/5 PASS；缺件 gate 以 exit 2 關閉，未宣稱 adapter 或物理驗收完成。
+
+本工作副本缺少 Phase 4／Fixed A 權重、完整五組接管狀態與 trace、Phase 3 reset 檔案、原 native Actor evaluator 與詳細 Field geometry。Fixed A 報告 SHA 為 `eba759e7…`，Phase 4 SHA 仍待正式來源；R4 best 現檔 SHA 與歷史 R4 結果相符。歷史 terminal pilot 的 flight/contact/proxy pins 相符，collision config 不符；該 pilot 並非最終 Phase 4R.2 完整版本鎖，不能直接重建原環境。
+
+舊學習式制動／接觸能力維持歷史有效證據，不因來源缺件改寫為能力失敗。新 S4 0/16 不能代表舊策略在新任務的成績。父策略選擇尚未作出。下一依賴是經允許途徑取得完整歷史來源包，再做原環境重現與現行承接比較；不跨工作樹自取，不重跑整套歷史實驗，不開始新訓練。
+
+[缺件、pins、原始 train 身份與 64 次固定比較清單](../runs/contact-carryover/results.json)。歷史起點／train／重載分開計數；所有動態結果目前 BLOCKED／NOT_RUN。
+
+### Contact RL 既有能力承接判別（2026-12-09）
+
+`CONFIRMED · COMPLETE_DIAGNOSTIC_PENDING_REVIEW`，artifact `contact-carryover-20261209`。在已授權上限內完成 **64/64 detailed rollout、10 次重載、0 training transitions、0 policy updates**；未修改 P0 scorer／plant，recovery 工作樹未存取。13 項離線測試 PASS。
+
+- Phase 4：原歷史五起點 3/5，現行詳細模型同起點 4/5。
+- Fixed A：原歷史五起點 5/5，現行詳細模型同起點 **5/5**。
+- R4 best：現行同起點 0/5；四案 FIRST_TOUCH_UNLOADED、一案 NO_DESIGNATED_TOUCH。
+- 現行原始 train 八案三個策略均 0/8；Fixed A 舊能力不能被誤寫成水平零 rate 進場泛化。
+- 舊成功起點保留 active rate／actuator memory，與現行 train 的世界水平零 rate、0.30–0.50 m 機腹距離不同；保存資料分析支持「已有末段制動技能、早期接入仍缺」的判讀。
+- Fixed A 碰後數值重現有一項 `1.17e-6 rad/s` 差異，判為數值 FAIL 但 outcome／first-touch tick 匹配；沒有放寬檢查或改 scorer。R4 八個 train case 的既有 state/action SHA 8/8 重現。
+
+[結果與推薦](../runs/contact-carryover/results.json)／[承接分析](../runs/contact-carryover/transfer_analysis.json)／[現行三策略影片](../runs/contact-carryover/current-dev-fast-816.mp4)。研究下一步是橋接普通水平／零 rate 進場到受保護 Fixed A 動態制動技能；下一輪訓練與新增預算仍需獨立授權。
+
+### 完整進場基準重建（2026-12-09）
+
+`CONFIRMED · PREPARATION_COMPLETE_PENDING_REVIEW`，artifact `contact-rebuild-20261209`，MuJoCo 3.12.0／ASM2，0 policy updates、0 training transitions。P0 與 plant 未變。
+
+- 修正搜尋簡化模型非物理切向力假設，原始水平進場 0.30/0.50 m 的 8 train recipes ×2 seeds：詳細候選 19/64 SUCCESS，覆蓋 4/8 recipes（皆 uphill）；proxy 21/64，成對 outcome/reason 一致 62/64。側向未找到解，不等於物理不可達。
+- train 控制器凍結後移植 dev：1/8 SUCCESS、7/8 MISS；沒有 dev 搜尋。19 份詳細合格示範只覆蓋 4/8，尚未建立多方向專家或學生策略。
+- 同起點 S3 原生成功重新確認；R4 best 漏板、final 碰撞，歷史 state/action digest 重現。完整進場物理成功不能記作 RL 成功，毫米級診斷不能取代完整進場驗收。
+- 加入 terminal observation；有限時域 gamma=1／全終止勢能零候選僅離線檢查。48 個相關不同測試 PASS，兩項會更新 policy 的測試 NOT_RUN。
+- 評分器確認前 tick 可能已受首次碰撞影響，與 pre-contact 文字契約有差異；維持凍結實作，等待裁決。已知成功在固定接觸幾何的狀態時間敏感度檢查仍過運動學項，但不算新的正式判定。
+- 用量：64,514/65,536 reduced evaluations；160/160 native 預留、153 實際，分析記錄模擬起算後 895.63 s。不得自動使用保守預留差額。
+
+[機器結果](../runs/contact-rebuild/results.json)／[物理重放](../runs/contact-rebuild/same-start-wide.mp4)／[示範 manifest](../runs/contact-rebuild/train_demonstrations.json)。M1 多起點 Learned Policy **仍未通過**；下一 gate 是時序契約裁決與覆蓋／回報審查。A/B/C 學習協議僅提案，任何新增 BC/PPO、27D 與預算均未授權；不復用歷史剩餘預算。
+
+### 2.1 Historical Roadmap Summary (Legacy / Pre-2026-12-05)
 
 | ID | Milestone | Status | Main dependency |
 |---|---|---|---|
@@ -337,7 +386,19 @@ Do not block the main contact research on completion of this branch.
 
 ## 5. Current Active Priority
 
-**2026-11-18：研究計劃對齊及 N1/R9-A 授權的 CPU-only Consumer／Protocol 工作已完成；整體 readiness 仍 BLOCKED。** 繼續使用現有 `plan_new_airframe_phase0_01.md` 的 §0／§34，不另開 active plan。該計劃為本地工作入口；正式需求、設計與 gates 已自足記錄於 SPEC／DESIGN／本 ROADMAP，不依賴個人附件或未跟蹤 PLAN 才能理解。若收到指向 5060 Non-RL component 的工作要求，先停止並提醒使用者，不跨 host 執行。
+**2026-12-06：完成 `RM27_contact_line` 乾淨工作樹與 `RM27_recovery_line` 分離，並對齊 27.5° 斜面接觸研究計劃（`.agents/plans/PLAN_CONTACT.md`）。**
+
+- **主監管／執行分工**：架構建議、審查與文件監督於本對話進行；程式實作與實驗執行由 Codex 於 `/home/dsa-cli/ceo_pj/RM27_contact_line` 執行。
+- **當前階段（2026-12-06 P0 已凍結，S4 開訓前工程準備完成待審）**：
+  1. **已完成（`PASS`）**：S0–S2 全數通過；S3 依選項 A 結案並記錄 `projected_tau_guidance` 投影與 `simulate_reduced` 對稱性修補事項；**P0 門檻表已凍結**（`s_n ∈ [0.02, 0.35]`, `v_t ≤ 0.25`, `δ ≤ 8°`, `ω ≤ 1.5`, `CTBR ±6 rad/s / [0.2, 2.5]×mg`, `proxy 預研 + detailed 正式評估`）。
+  2. **已完成待審（`PRE_TRAINING_PREP_COMPLETE_PENDING_REVIEW`，0 訓練）**：完成 `ContactScorerV2` 與凍結 P0 接入、`±6 rad/s` CTBR 空間與 proxy 預研環境、27D 診斷觀測、`Reward v0` 五項反例檢查、proxy/detailed 兩案一致性對照，以及修正 `projected_tau_guidance` 推力投影基準。證據保存於 `.agents/runs/s4-prep/`。
+- **訓練凍結門檻**：上述 S4 前製工程與反例檢查經審查通過，且使用者**明確批准首輪 S4 episode / wall-clock 預算**前，**不得啟動 S4 PPO 訓練**。
+
+---
+
+### 歷史優先順序存檔（N1/R9-A / R8–R9，已結案／凍結）
+
+以下為 2026-11-18 以前工作之歷史紀錄，僅供追溯，不代表目前執行指令：
 
 **本輪交付：釘選發布子集，完成最小 consumer、離線 replay 與 protocol tests，明列剩餘 blockers 後停止。** 80 個發布檔案已置於 `upstream/rm27_g0/9ea8051/`，原始 producer receipts、逐檔接收方 SHA-256 與來源差異存於 `.agents/runs/n1-r9-a/acquisition.json`；發布 commit 不包含 standalone checksum/test receipt release 檔，不以接收方產物補稱 producer 正式發布。最終本地測試與評估準備狀態以同目錄 `results.json`、`replay.jsonl` 和 `fixed_handover_protocol.json` 為準。
 
