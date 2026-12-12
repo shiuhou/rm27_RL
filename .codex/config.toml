@@ -1,0 +1,5 @@
+# Provides the steward's local handoff on hosts where the shell sandbox is unavailable.
+[mcp_servers.rm27_steward]
+command = "python3"
+args = ["-I", "-B", "tools/steward_context.py"]
+cwd = "/home/dsa-cli/ceo_pj/RM27_Agile_Flight_RL_Project"

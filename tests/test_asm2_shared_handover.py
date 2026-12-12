@@ -315,5 +315,154 @@ class SharedHandoverTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout), [])
 
 
+class RecordedReleaseTests(unittest.TestCase):
+    """Use fresh processes: old and new official modules must never alias."""
+
+    def run_recorded(self, program):
+        prelude = '''
+from copy import deepcopy
+from dataclasses import replace
+import json, sys
+from pathlib import Path
+import numpy as np
+from rm27_asm2.shared_handover import RecordedScenarioConsumer, RECORDED_ROOT, RECORDED_REVISION
+c = RecordedScenarioConsumer()
+row = c.recorded_fixture['rows'][0]
+s = row['snapshot']
+now = row['replay_now_s']
+def rejects(call):
+    try:
+        call()
+    except (ValueError, OSError):
+        return
+    raise AssertionError('Expected refusal')
+'''
+        result = subprocess.run(
+            [sys.executable, '-c', prelude + program],
+            cwd=Path(__file__).resolve().parents[1],
+            env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'),
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_new_catalog_preserves_old_snapshots_and_separate_denominators(self):
+        self.run_recorded('''
+p = c.fixed_protocol()
+assert p['source_revision'] == RECORDED_REVISION
+assert p['denominators'] == dict(catalogued=6, eligible=0, blocked=6, evaluated=0,
+                                independent_held_out_families=0, admitted=3, admitted_dev_families=1)
+old = [json.loads(x) for x in Path('.agents/runs/n1-r9-a/replay.jsonl').read_text().splitlines()]
+assert c.replay()[:3] == old
+assert not p['originals_verified']
+for case in p['cases']:
+    assert all(v == 'NOT_EVALUATED' for v in case['metrics'].values())
+    assert case['qualifications']['physical_branch_ready']['status'] == 'BLOCKED'
+    assert case['qualifications']['ctbr_authority_ready']['status'] == 'BLOCKED'
+''')
+
+    def test_recorded_projection_matches_original_estimates_and_feature_order(self):
+        self.run_recorded('''
+keys = dict(position='position_m', velocity='velocity_m_s',
+            rotation='rotation_body_to_local', omega_body='angular_velocity_body_rad_s')
+for row in c.recorded_fixture['rows']:
+    estimate = row['payload']['estimate']
+    projected = c.project_recorded_estimate(row['snapshot'], now_s=row['replay_now_s'])
+    for key, original in keys.items():
+        np.testing.assert_allclose(projected['values'][key], estimate[original], atol=1e-12, rtol=0)
+    expected = np.concatenate((estimate['velocity_m_s'],
+                              np.asarray(estimate['rotation_body_to_local']).T.ravel(),
+                              estimate['angular_velocity_body_rad_s'])).astype(np.float32)
+    np.testing.assert_array_equal(projected['available_actor_features']['values'], expected)
+    assert projected['available_actor_features']['start'] == 30
+    assert projected['available_actor_features']['stop'] == 45
+    assert projected['runtime_trusted'] is False and projected['actor_input_ready'] is False
+    for channel in projected['samples']:
+        assert channel['epoch_id'] == estimate['epoch_id']
+''')
+
+    def test_missing_target_cannot_be_filled_from_local_goal_or_gt(self):
+        self.run_recorded('''
+assert s['target_geometry'] is None
+rejects(lambda: c.recorded_actor_observation(s, now_s=now))
+bad = deepcopy(s)
+bad['target_geometry'] = {'fake_local_goal': [0, 0, 0]}
+rejects(lambda: c.recorded_actor_observation(bad, now_s=now))
+rejects(lambda: c.project_recorded_estimate(c.replay()[0], now_s=now))
+assert not any(n.split('.')[0] in {'torch','mujoco','isaaclab','pxr'} for n in sys.modules)
+''')
+
+    def test_stale_epoch_profile_and_modified_source_fail_closed(self):
+        self.run_recorded('''
+rejects(lambda: c.project_recorded_estimate(s, now_s=now+1))
+for registry in (replace(c.registry, epoch=1), replace(c.registry, mode='RUNTIME_ESTIMATED')):
+    rejects(lambda: c.projection.project_estimated_values(s, registry, now_s=now))
+for mutation in ('source', 'state', 'clock', 'epoch'):
+    bad = deepcopy(s)
+    if mutation == 'source': bad['source']['record_locator'] = 'line:999'
+    elif mutation == 'state': bad['state']['record']['position_W_m'][0] += .01
+    elif mutation == 'clock': bad['state']['record']['metadata']['clock_id'] = 'other'
+    else: bad['state']['record']['metadata']['reset_epoch'] += 1
+    rejects(lambda: c.project_recorded_estimate(bad, now_s=now))
+''')
+
+    def test_diagnostic_truth_isolated_and_estimated_actuator_remains_unknown(self):
+        self.run_recorded('''
+raw = deepcopy(row['payload'])
+raw['position_offline'] = [999., 999., 999.]
+raw['velocity_offline'] = [-999., -999., -999.]
+derived = c.recording.snapshot_from_row(raw, c.recorded_fixture['source'], c.registry,
+    source_line=row['source_line'], snapshot_id=row['scenario_id'])
+assert derived == s
+assert c.project_recorded_estimate(derived, now_s=now) == c.project_recorded_estimate(s, now_s=now)
+assert s['state']['record'].get('actuator_state') is None
+bad = deepcopy(s)
+bad['state']['record']['metadata']['input_kind'] = 'GROUND_TRUTH'
+rejects(lambda: c.project_recorded_estimate(bad, now_s=now))
+''')
+
+    def test_delivery_tampering_and_unlisted_code_rejected(self):
+        self.run_recorded('''
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from hashlib import sha256
+import shutil
+with TemporaryDirectory() as tmp:
+    clone = Path(tmp)/'delivery'
+    shutil.copytree(RECORDED_ROOT, clone)
+    target = clone/'package/workspace/rm27_exchange/handover.py'
+    original = target.read_bytes()
+    target.write_bytes(original+b'\\n# changed\\n')
+    rejects(lambda: RecordedScenarioConsumer(clone))
+    manifest = clone/'delivery_manifest.json'
+    saved = manifest.read_bytes()
+    info = json.loads(saved)
+    info['files'][str(target.relative_to(clone))].update(
+        sha256=sha256(target.read_bytes()).hexdigest(), bytes=target.stat().st_size)
+    manifest.write_text(json.dumps(info))
+    rejects(lambda: RecordedScenarioConsumer(clone))
+    manifest.write_bytes(saved)
+    target.write_bytes(original)
+    (target.parent/'unlisted.py').write_text('raise RuntimeError("must not import")')
+    rejects(lambda: RecordedScenarioConsumer(clone))
+''')
+
+    def test_release_imports_cannot_alias_old_package(self):
+        self.run_recorded('''
+from rm27_asm2.shared_handover import SharedScenarioConsumer
+rejects(SharedScenarioConsumer)
+assert Path(c.api.__file__).resolve().is_relative_to(c.root)
+''')
+
+    def test_cross_process_cli_retains_lossless_replay_and_no_task_outcomes(self):
+        self.run_recorded('''
+import os, subprocess
+result = subprocess.run([sys.executable, '-m', 'rm27_asm2.shared_handover',
+    '--release', RECORDED_REVISION], capture_output=True, text=True, check=True, timeout=30)
+assert json.loads(result.stdout) == json.loads(json.dumps(c.fixed_protocol(), allow_nan=False))
+for snapshot in c.replay():
+    assert c.api.decode_snapshot(c.api.encode(snapshot)) == snapshot
+assert all(x['split'] == 'dev' for x in c.load()['records'])
+''')
+
+
 if __name__ == '__main__':
     unittest.main()

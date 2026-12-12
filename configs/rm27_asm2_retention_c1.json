@@ -1,0 +1,15 @@
+{
+  "candidate": "N1/R9-B-C1",
+  "source": "PLAN 34.11; explicitly authorized paired development experiment",
+  "per_arm_transitions": 98304,
+  "total_transitions": 196608,
+  "native_cap": 612,
+  "gate_every_consumed_transitions": 32768,
+  "braking_min": 32,
+  "terminal_min": 27,
+  "retention_safety_failures_max": 0,
+  "seed": 42722,
+  "additional_replays": 0,
+  "fresh_evaluation": false,
+  "automatic_extension": false
+}

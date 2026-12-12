@@ -1,0 +1,351 @@
+Here is the result of "fetch" for the Page with URL https://app.notion.com/p/42612e53b51181c5946ce1a35fe520b1 as of 2026-11-28T10:27:18.157Z:
+<page url="https://app.notion.com/p/42612e53b51181c5946ce1a35fe520b1" icon="icons/airplane_blue">
+<ancestor-path>
+<parent-data-source url="collection://69a11776-a583-43ff-b0e2-5c360c23e62e" name="Documents"/>
+<ancestor-2-database url="https://app.notion.com/p/c1257c601a884ea6b8c66e07176af9c3" title="Documents"/>
+</ancestor-path>
+<properties>
+{"Name":"RM27｜無人機敏捷接觸與恢復：深度研究與技術選型","Source":"","Type":"Research","date:Source date:is_datetime":0,"date:Source date:start":"2026-11-28","url":"https://app.notion.com/p/42612e53b51181c5946ce1a35fe520b1"}
+</properties>
+<iconMetadata>{"type":"icon","icon":{"name":"airplane","color":"blue"}}</iconMetadata>
+<content>
+<callout icon="📘" color="blue_bg">
+<b>研究定位｜2026-11-28 整理版</b>
+
+本頁將本次 Deep Research 報告與對話中的十二節總結整合為可閱讀、可追溯的 RM27 技術研究文件。原始研究報告另存於本頁子頁，保留原文的研究觀點與限制。這是研究建議，不是已批准的實施計畫，也不是最新實機驗收報告。
+</callout>
+
+技術狀態基準：2026-11-17；共享整理：2026-11-18。未重新核對 4090／5060 live Repo、最新 checkpoint、原始 telemetry、實機或 Vault。所有候選架構及優先級均為定性研究判斷，非定量性能排名。
+
+<table-of-contents />
+
+## 01｜核心研究結論
+
+不建議全面更換現有 PPO 架構，也不建議直接轉向 IRL、GAIL、Diffusion Policy、Transformer 或 VLA。更值得研究的是物理約束下的分階段深度強化學習、可部署的時序觀測、獨立的模型式最優控制，以及在證據充分後才引入的殘差或可微分方法。
+
+<embed source="notion-file-block://42612e53-b511-81a7-b623-e2a1ef8e4853/9fc531f9-04be-4bd5-971e-3e6e47ed468a?space_id=9ca12e53-b511-8111-b6da-0003f16055bc&name=rm27-02-research-lines.html" />
+
+<columns>
+<column ratio="50">
+<callout icon="🔵" color="blue_bg">
+<b>A · 4090 / RL</b>
+
+PPO + Direct-CTBR + MLP 基線；真實 History、GRU、Phase-conditioned Policy、Asymmetric Actor-Critic 為候選。
+</callout>
+</column>
+<column ratio="50">
+<callout icon="🟢" color="green_bg">
+<b>B · 5060 / Non-RL</b>
+
+Constrained Trajectory Optimization + Flexible Terminal State + Feedback Control + Event-driven Recovery。
+</callout>
+</column>
+</columns>
+
+<b>C · Hybrid（待批准）</b>：Model-based Control + Residual RL／Dynamics Learning／Differentiable Optimization。三者不必同時採用；應按瓶頸分開驗證。A、B 繼續獨立研究、共同評估，不自動互為 Teacher。
+
+## 02｜任務本質：不只是到達末端姿態
+
+RM27 是 RoboMaster 2027 的微型四旋翼自主接觸研究。使用者描述平台位置固定、名義傾角 27.5°；正式角度參考平面、法線方向及末端機體姿態仍需核對。ASM2 142 g 仿真模型與約 145 g 實體機回報是不同身份。
+
+<embed source="notion-file-block://42612e53-b511-817d-957b-edc858a4fd4d/6c61e8d2-1f5d-434c-b8a9-045afc42bdc1?space_id=9ca12e53-b511-8111-b6da-0003f16055bc&name=rm27-01-mission.html" />
+
+研究對象是 Agile Flight、Optimal Control、Robot Learning、Contact Dynamics 與 Hybrid Systems 的交集，而非普通位置追蹤或棲停附著。完整任務是 Navigation → Autonomous Handover → Qualified Contact → Safe Separation → Stable Recovery；後續還包括同架次再次執行與返庫。
+
+| 任務特徵 | 技術影響 |
+| --- | --- |
+| 固定目標幾何 | 優先使用低維狀態與明確幾何；不必先引入大型通用模型 |
+| 指定接觸位置及姿態 | 物理建模、最優控制與獨立接觸評估 |
+| 平移、旋轉與推力耦合 | 非線性控制或學習式控制；不能把各自由度視為獨立 |
+| 接觸造成動力學突變 | 事件式處理、接觸前後分項評估 |
+| 高頻閉環、有限板端算力 | 輕量 MLP 為基線，History／GRU 為候選；需實測延遲 |
+
+<b>Terminal Pose 不等於 Contact State。</b> 研究計劃指出接觸點的速度包含重心平移與機體旋轉：
+
+$$
+c=p+Rr_b
+$$
+
+$$
+v_c=v+R(\omega_b\times r_b)
+$$
+
+接觸幾何、速度、角速度、馬達狀態與碰後可恢復性需一起觀察。以上是研究計劃中的物理關係，不代表實機模型已完成辨識。
+
+## 03｜三種完整技術組合
+
+### A. Physics-aware Deep RL（4090）
+
+| 技術層級 | 建議配置 |
+| --- | --- |
+| 研究領域 | Robot Learning / Agile Flight Control |
+| 學習範式 | Deep Reinforcement Learning |
+| 算法 | PPO，保留現有基線 |
+| 模型架構 | MLP → 真實 History MLP → GRU 候選 |
+| 訓練架構 | Asymmetric Actor-Critic 候選 |
+| 優化器 | Adam（候選；現行設定須核對） |
+| Action Space | Direct-CTBR |
+| 資料方式 | Online / On-policy |
+| 訓練策略 | State-conditioned Curriculum；Phase-conditioned Learning |
+| 泛化 | Domain Randomization，依實測範圍設定 |
+| 動力學 | System Identification |
+| 訓練 | Isaac（歷史主線） |
+| 獨立評估 | MuJoCo Native |
+| 部署目標 | RK3576 + PX4 |
+
+### B. Recovery-aware Optimal Control（5060）
+
+| 技術層級 | 建議配置 |
+| --- | --- |
+| 研究領域 | Robotics & Control |
+| 研究方向 | Agile Contact & Recovery |
+| 控制方法 | Model-based Control |
+| 軌跡規劃 | Constrained Trajectory Optimization |
+| 終端優化 | Flexible Terminal State |
+| 在線規劃 | State-conditioned Planning |
+| 跟蹤 | 現有 tracker 優先；Geometric Control／MPC 為候選 |
+| 接觸處理 | Hybrid Dynamics |
+| 恢復 | Event-driven Recovery |
+| 物理模型 | Rigid Body + Motor + Contact |
+| 參數辨識 | System Identification |
+| 仿真／部署目標 | MuJoCo；RK3576 + PX4 |
+
+### C. Hybrid Learning-based Control（獨立候選）
+
+| 技術層級 | 建議配置 |
+| --- | --- |
+| 學習範式 | RL + Supervised Learning |
+| 基礎控制器 | 已驗證的 Optimal Control／MPC |
+| 學習算法 | Residual RL |
+| 模型 | MLP／GRU |
+| 動力學學習 | Neural Residual Dynamics |
+| 進階優化 | Differentiable Learning |
+| 訓練策略 | Baseline + Residual Training |
+| 輸出 | Bounded CTBR Correction |
+| 部署目標 | Robust Sim-to-Real |
+
+C 不應在基礎控制器未具備相應工作區域可靠性時直接取代 A、B。是否混合、蒸餾、共享專家資料及修改接口，均須另行批准。
+
+## 04｜學習與控制方法適用性
+
+優先級是研究投入建議，不是實驗得分。不同算法、模型、訓練策略與工程方法屬不同技術層級，可組合使用。
+
+| 方法 | 定性優先級 | 理由／限制 |
+| --- | --- | --- |
+| PPO / Deep RL | 核心 | 保護現有局部能力與工程基線；不盲目增加訓練量 |
+| Model-based Optimal Control | 核心 | 明確幾何、動力學與約束；維持獨立研究 |
+| Phase-conditioned Learning | 核心候選 | 檢驗階段目標干擾；需驗證切換與連續性 |
+| System Identification | 核心 | 使模型、馬達響應、接觸參數有實測依據 |
+| History / GRU | 高 | 檢驗部分可觀測性；先核對實際輸入 |
+| Curriculum Learning | 高 | 物理一致的狀態分布；歷史 curriculum 不保證有效 |
+| Residual Learning | 高、條件式 | 補償未建模動力學；依賴可靠 baseline |
+| Differentiable Learning | 高、條件式 | 自由飛行與模型辨識；接觸梯度須驗證 |
+| SAC / TD3 | 中 | 連續控制替代及樣本效率對照；非已證明更優 |
+| DAgger | 中、條件式 | 需可在 learner 狀態提供可靠閉環標註的專家 |
+| Model-based RL | 中 | 需可信模型與誤差分析 |
+| Offline RL（CQL / IQL） | 低、條件式 | 需足夠覆蓋成功與失敗的資料及 reward |
+| BC | 低 | R8 負結果；不原樣重複 |
+| IRL / AIRL / GAIL | 低 | 物理任務目標明確；示範分布不足、reward ambiguity |
+| ACT / Diffusion Policy | 暫不優先 | 低維高頻控制未證明需要生成式動作序列 |
+| Transformer / VLA | 暫不優先 | 缺乏需要大模型的證據；部署負擔 |
+
+## 05｜歷史證據與失敗假設
+
+<callout icon="📊" color="gray_bg">
+<b>證據邊界</b>：以下是交接快照所載的歷史結果，不是本次重跑。首觸、制動、分離、恢復及完整任務是不同評估項目；不能混合 checkpoint、模型、seed、評分器或不同來源的分母。
+</callout>
+
+| RL 實驗 | 結果 | 解讀 |
+| --- | --- | --- |
+| Fixed A Terminal | 30/30 | 局部合格首觸，不含恢復 |
+| R8 BC 示範起點 | 0/3 | 全為 forbidden first touch |
+| R8 Fresh Earlier | 0/36 | Scientific / Promotion No-Go |
+| R9 Fresh Earlier | 0/36 | 11/15 歷史回報，No-Go |
+| R9 Braking | 25/36 | 局部制動評估 |
+| R9 Terminal | 30/30 | 局部末段評估 |
+| R9.1 Corrective Pilot | 0/9 | Refit／PPO NOT\_RUN；不是實機人工飛行測試 |
+
+Non-RL 歷史證據：ASM2 有 GT recovery-aware 名義案例；R3 有兩條 synthetic estimate、runtime 無 GT 的完整 witness（保持約 1.005 s）；新固定及自主 R3.2 完整結果各 0/6。straight\_contact\_03–08 同一 development seed 變體首觸合格後超速；09 後續達 8 cm 分離，但峰速 1.032029 m/s、穩定保持僅 0.2556 s，正式 FAIL 不變。
+
+| 潛在瓶頸（假設） | 建議研究方向 |
+| --- | --- |
+| 長時間探索難以找到成功機動 | 分階段學習、物理一致中間狀態 |
+| 不同技能互相干擾 | Phase-conditioned Policy、技能分離 |
+| Observation 資訊不足 | Motor State、Action History、GRU |
+| 示範分布太窄 | Source-family split；閉環 corrective data（條件式） |
+| Reward 與真實成功不一致 | 物理特徵與獨立 Scorer |
+| 接觸前狀態不利於碰後恢復 | Recovery-aware Terminal Objective |
+| 仿真與真機差距 | SysID、Residual Dynamics |
+
+上述皆為待驗證假設，不能當作已證明的單一根因。R8、R9 的 Earlier 負結果主要是接觸能力拓展失敗，不是已完成的碰後恢復訓練失敗。
+
+## 06｜分階段學習與可部署觀測
+
+<embed source="notion-file-block://42612e53-b511-8150-b9d2-c2b331fe6646/c56bf7ab-5914-46a5-814f-1f654bbba014?space_id=9ca12e53-b511-8111-b6da-0003f16055bc&name=rm27-03-phase-observation.html" />
+
+候選機制：Hierarchical RL、Skill Learning、Phase-conditioned Learning、Hybrid Control。先比較單一 policy 加 phase observation 與原基線，必要時再研究多 policy。分階段評估不代表允許透過 Reset 拼接完整任務。階段判斷須基於可取得的估測與事件；切換命令、控制權、狀態連續性需獨立驗證。
+
+歷史 45D observation 是相對位置 3D 重複十次 + world velocity 3D + rotation matrix 9D + body rates 3D，並非十個時間步的歷史；歷史 actor／critic 使用 simulator GT。這個事實需在現行 Repo 再核對。
+
+| 架構 | 定性成本 | 建議 |
+| --- | --- | --- |
+| MLP | 低 | 保留基線 |
+| MLP + 真實 History | 低 | 優先對照 |
+| GRU | 低至中 | 部分可觀測性候選 |
+| LSTM | 中 | GRU 替代 |
+| TCN | 中 | 固定時間窗口候選 |
+| Transformer | 較高 | 暫不優先 |
+| Diffusion Policy | 較高 | 暫不優先 |
+
+候選 Observation：Relative Position、Linear Velocity、Attitude、Body Rates、Motor State Estimate、Previous Actions、Contact Phase、Estimation Quality。不是所有欄位都已證明真機可用；需逐欄核對來源、座標系、時間、延遲及有效性。
+
+Asymmetric Actor-Critic 的關鍵是 Actor 只用可部署觀測，Critic 在訓練中可用額外仿真真值；不將真值或 Critic 輸入洩漏至 Actor。圖 3 是概念架構，不是 PPO critic 的精確資料流圖。模型規模、歷史長度、頻率與部署延遲尚未凍結。
+
+## 07｜進階候選：Residual 與 Differentiable Learning
+
+<embed source="notion-file-block://42612e53-b511-81be-a680-c19e1b9e8f4c/c4abb341-a6d3-4c85-abdd-fc7bdc3d4cd9?space_id=9ca12e53-b511-8111-b6da-0003f16055bc&name=rm27-04-advanced-methods.html" />
+
+### Residual Learning
+
+$$
+u_t=u_{\mathrm{base}}(s_t)+\Delta u_\theta(o_t)
+$$
+
+已知物理部分由基礎控制器負責，學習模型補償未建模部分，例如馬達響應、氣動與推力偏差、電池狀態或碰後擾動。Residual Dynamics（學習模型誤差）與 Residual Policy（學習控制修正）不是同一件事，應分開研究。限制：基礎控制器的可靠工作區域、輸出限制及獨立評估必須先建立；不是安全保證。
+
+### Differentiable Learning
+
+PPO 使用採樣估計 policy gradient；可微分學習利用動力學模型梯度直接優化控制策略或參數。可微分仿真可用於 RL 或其他梯度式優化，並非與 RL 互斥。
+
+| 任務階段 | 定性適用性 |
+| --- | --- |
+| 自由飛行 | 高 |
+| 接觸前軌跡及姿態協調 | 高 |
+| 馬達動力學辨識 | 高 |
+| 碰撞瞬間 | 非光滑性、摩擦與模式切換造成梯度風險 |
+| 碰撞後自由飛行 | 較高，需驗證模型 |
+
+不應直接假定接觸模型可微且梯度正確。先驗證自由飛行模型，再以原生碰撞仿真及原 scorer 評估；不因可微近似而放寬真實成功條件。
+
+## 08｜文獻證據地圖
+
+以下來源來自本次 Deep Research 與 RM27 研究計劃／總結。此整理沒有重新逐篇核對上游 repo、版本與完整實驗數據；每篇只支持其實際研究範圍。
+
+| 研究 | 可借鑑方向 | 適用邊界 |
+| --- | --- | --- |
+| [Fast-Perching](https://arxiv.org/abs/2203.01061) | Flexible Terminal State、軌跡時長優化 | Perching 不等於主動分離與恢復 |
+| [PerchRL](https://arxiv.org/abs/2606.03441) | CTBR、RL 敏捷接觸 | 不直接證明 RM27 完整任務 |
+| [SimpleFlight](https://arxiv.org/abs/2412.11764) | PPO、SysID、飛行控制 | Tracking 非指定首觸與恢復 |
+| [Flightning](https://arxiv.org/abs/2410.15979) | Differentiable Learning | 接觸模型與梯度需另驗 |
+| [Inclined Quadrotor Landing](https://arxiv.org/abs/2103.09043) | 傾斜平台、PPO、Curriculum | Landing/goal events 不等 native task |
+| [REFLEX](https://arxiv.org/abs/2610.15867) | 碰後恢復策略 | 不等指定接觸幾何 |
+| [Agile Fall Recovery](https://arxiv.org/abs/2606.16513) | Recurrent Policy、Asymmetric Actor-Critic、INDI | 使用雙向推力，不能直接移植結論 |
+| [Learning Agile Quadrotor Flight in the Real World](https://arxiv.org/abs/2602.10111) | Residual Dynamics、可微分策略優化 | 自由飛行證據非完整接觸任務 |
+| [Learning Quadruped Locomotion Using Differentiable Simulation](https://proceedings.mlr.press/v270/song25a.html) | 可微分仿真樣本效率 | 四足結果不能直接外推到四旋翼接觸 |
+| [GAIL](https://arxiv.org/abs/1606.03476) | 對抗式模仿、分布偏移 | 不保證消除閉環失敗 |
+
+另：Deep Research 引用的 [PPO/SAC continuous-control 比較](https://varunrayamajhi.com/project_pages/rrl-cw-ppo-sac/) 是特定任務的比較，不能用來證明 RM27 上 SAC 必然更好。
+
+## 09｜分階段 Roadmap（提案）
+
+| 階段 | 目標與驗收 |
+| --- | --- |
+| 0 · Baseline & Physics Audit | 核對 live Repo、checkpoint、observation、motor dynamics、contact geometry、scorer 與共同契約；保護歷史證據 |
+| 1 · Capability | 分開評估進場、末段接觸、碰後恢復；從物理一致的實際仿真狀態建立測試集 |
+| 2 · Learning Mechanism | 原 PPO、phase-conditioned、真實 history 等受控對照；一次只改一個主要變量 |
+| 3 · Skill Integration | 連續閉環、無 reset、無隱藏 GT；分離及穩定保持獨立驗收 |
+| 4 · Advanced Methods | 依已定位瓶頸決定是否研究 residual、differentiable、DAgger 或 SAC |
+| 5 · Robustness & Sim-to-Real | SysID、噪聲延遲、物理偏差、真 PX4 SITL、板端性能與受控真機驗證 |
+
+<callout icon="⚠️" color="yellow_bg">
+<b>停止原則</b>：實驗開始前凍結變量、資料、seed、checkpoint cadence、預算、獨立評分器與 stop criteria。若只改善 loss、reward 或重播，未改善獨立 heldout 能力，不能宣稱進展；不得降低驗收或擴大預算來製造成功。原 Deep Research 的 30% 僅是示例，並非已批准門檻。
+</callout>
+
+### 共同驗收（歷史研究 gate，非正式比賽判定）
+
+<columns>
+<column ratio="50">
+<callout icon="📏" color="gray_bg">
+<b>0.95 m/s</b>
+
+原速度 Gate（適用時段及語義以 scorer 為準）
+</callout>
+
+<callout icon="↔️" color="gray_bg">
+<b>8 cm</b>
+
+連續分離距離
+</callout>
+</column>
+<column ratio="50">
+<callout icon="🛡️" color="gray_bg">
+<b>5 mm</b>
+
+Recovery Clearance
+</callout>
+
+<callout icon="⏱️" color="gray_bg">
+<b>1 s</b>
+
+穩定保持
+</callout>
+</column>
+</columns>
+
+另須保留指定結構首觸、禁止碰撞、飛行包絡與原 scorer 的其他條件。Qualified Contact ∧ Safe Separation ∧ Stable Recovery 才構成完整接觸恢復成功。
+
+Fixed Handover 與 Full Navigation E2E 分開：固定交接用共同凍結狀態，完整導航以所有合法嘗試為分母，記錄接受、拒絕、退出與完整成功。Train／dev／heldout 按 navigation source family 切分，不將相鄰 frame 或同 seed 變體當作獨立泛化證據。
+
+## 10｜最終優先級與工作流
+
+| 優先級 | 研究項目 |
+| --- | --- |
+| P0 | Optimal Control、PPO 基線、Phase-conditioned Learning 機制、System Identification |
+| P1 | Recurrent Policy、Differentiable Learning、Residual Learning、Sim-to-Real |
+
+先在 ChatGPT 完成研究決策，再使用 Codex High／Extra High + Plan 分別只讀審查 4090 RL 與 5060 Non-RL 的真實 Repo。Subagents 可獨立審查 observation、reward、動力學、歷史實驗與測試；主 Agent 整合及最終驗證。重大架構、接口、訓練預算及實機試驗另行批准。
+
+## 11｜原報告修正、限制與待核對項目
+
+- 原 Deep Research 將「保持平台接觸」列入部分測試；RM27 正式目標是合格首觸後安全分離，而非附著或接觸保持。
+- R8／R9 Earlier 是敏捷接觸拓展失敗，不是碰後恢復訓練結果；R9.1 corrective pilot 不是人工飛行員實機操作證據。
+- 原報告把 45D 描述為可能的時間窗口；歷史 consumer audit 指出它實際是當前相對位置重複，並非歷史。
+- 142 g ASM2 模型與約 145 g 實體機不可混用。雙向推力文獻不能直接推論現有機體具備相同能力。
+- 原報告的兩層 256 單元 MLP、JAX、30% 停止示例均非已批准配置。
+- 平台角度基準、法線、接觸幾何、現行 Repo／checkpoint、實際感測來源、SysID、接觸材料及 RK3576/PX4 並行延遲仍需核對。
+- 本次 Notion 整理重繪技術示意圖，沒有把原報告中的通用航空照片當作 RM27 實驗證據。圖示不代表正式 CAD、真實 telemetry 或已實作架構。
+
+## 12｜專案來源與原始報告
+
+- [RM27 Space 首頁](https://chatgpt.com/space/page_6afd5601b39081919592e71ade00faf3)
+- [目前狀態與協作](https://chatgpt.com/space/page_f96f8243df8c819192f839fffd5108cf)
+- [RM27 全專案深度交接｜2026-11-17](https://chatgpt.com/space/page_00cd7d6cc7648191a12b9ae354d8caca)
+- [RL、Non-RL 與恢復研究](https://chatgpt.com/space/page_0a564a87a108819181a5e0f450e3283b)
+- [研究計劃與最新補充](https://chatgpt.com/space/page_8f4a4b5fa2d48191b65f6b7f406bbcb4)
+- [資料與最新來源](https://chatgpt.com/space/page_e0ae871d0acc81918777b342ed600a20)
+
+本次直接使用：Deep Research 原報告（2026-11-28）、《RM27 無人機敏捷接觸與恢復｜深度研究總結報告》（對話總結）、《RM27 接手閱讀報告》（11/17–18 快照）、N01《RM27 N1/R9 — Autonomous Handover & Agile Contact Research》、N02《RM27 微型無人機自主敏捷接觸與恢復研究計劃書》。本次為資料整理，未重新讀取 Space live 正文或執行工程測試。
+
+原始 Deep Research 報告保存在本頁子頁；原文與上述校訂分開閱讀。
+
+<page url="https://app.notion.com/p/42612e53b51181ddb352f256fae1f0d2">
+附錄 A｜Deep Research 原始研究報告（保留原文）
+</page>
+</content>
+</page>
+
+<parent-data-source-schema url="collection://69a11776-a583-43ff-b0e2-5c360c23e62e">
+The SQLite table definition for this page's parent data source. Use these column names and option values to set this page's properties, create sibling pages, or query the data source.
+<sqlite-table>
+CREATE TABLE IF NOT EXISTS "collection://69a11776-a583-43ff-b0e2-5c360c23e62e" (
+	url TEXT UNIQUE,
+	createdTime TEXT, -- ISO-8601 datetime string, automatically set. This is the canonical time for when the page was created.
+	"date:Source date:start" TEXT, -- ISO-8601 date or datetime string. Use the expanded property (date:<column_name>:start) to set this value.
+	"date:Source date:end" TEXT, -- ISO-8601 date or datetime string, can be empty. Must be NULL if the date is a single date, and must be present if the date is a range. Use the expanded property (date:<column_name>:end) to set this value.
+	"date:Source date:is_datetime" INTEGER, -- 1 if the date is a datetime, 0 if it is a date, NULL defaults to 0. Use the expanded property (date:<column_name>:is_datetime) to set this value.
+	"Source" TEXT,
+	"Type" TEXT, -- one of ["Guide", "Document", "Research"]
+	"Name" TEXT
+)
+</sqlite-table>
+</parent-data-source-schema>

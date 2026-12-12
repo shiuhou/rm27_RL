@@ -1,0 +1,12 @@
+{
+  "scales": [
+    1,
+    3,
+    6
+  ],
+  "position_m": 0.03,
+  "speed_m_s": 0.03,
+  "tilt_deg": 2,
+  "weights": ".agents/runs/asm2-flight/ver2-weights.npz",
+  "weights_sha256": "00afa7cc052c8ff566a58ef8e94c2c027c7da2399297cc0a57ee02161719a97a"
+}

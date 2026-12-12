@@ -23,6 +23,9 @@ REVISION = "9ea80518259173c15882ae8a3ab6059eb2643336"
 PACKAGE_ROOT = ROOT / "upstream/rm27_g0/9ea8051"
 RECEIPT_PATH = ROOT / ".agents/runs/n1-r9-a/acquisition.json"
 RECEIPT_SHA256 = "0fd9e74b8b99edd15da1b5986ea4fcfbb498fc1e09962e52ed1203cd90eb1641"
+RECORDED_REVISION = "19846d09ec7d6da2d4e48c790be2b95b59a507be"
+RECORDED_ROOT = ROOT / "upstream/rm27_g0" / RECORDED_REVISION
+DELIVERY_SHA256 = "ced29fde7dfb095a3d07782f11af4b1b63acba32da4d57e23b7bf69c8cf4036c"
 
 FEATURES = (
     (0, 30, "target goal minus COM, repeated ten times", "position_W_m + registered target"),
@@ -60,6 +63,9 @@ class SharedScenarioConsumer:
                          for p in (self.root / "rm27_exchange").rglob("*.py")}
         if actual_python != expected_python:
             raise ValueError("unexpected code in pinned package")
+        self._import_official_api()
+
+    def _import_official_api(self):
         # Refuse a preloaded producer checkout/other G0 version, rather than
         # silently using whichever same-named package happened to import first.
         for name, module in tuple(sys.modules.items()):
@@ -226,9 +232,153 @@ class SharedScenarioConsumer:
         }
 
 
+class RecordedScenarioConsumer(SharedScenarioConsumer):
+    """Explicit receiver for the published recorded closure; old release stays pinned.
+
+    The publication receipt supersedes the package's historical RC labels, not
+    its scientific limits. Provisioned originals and appendix evidence remain
+    distinct from the 79 source files. No runtime, model or CTBR trust is granted.
+    """
+
+    def __init__(self, delivery_root=RECORDED_ROOT):
+        self.delivery_root = Path(delivery_root).resolve()
+        delivery = self.delivery_root / "delivery_manifest.json"
+        if sha256(delivery.read_bytes()).hexdigest() != DELIVERY_SHA256:
+            raise ValueError("delivery manifest SHA-256 mismatch")
+        self.delivery = json.loads(delivery.read_text())
+        publication = self.delivery["publication"]
+        if (publication["commit"] != RECORDED_REVISION or publication["status"] != "PUBLISHED"
+                or publication["base"] != REVISION):
+            raise ValueError("unsupported recorded publication identity")
+        for name, info in self.delivery["files"].items():
+            path = self.delivery_root / name
+            if path.is_symlink() or not path.resolve().is_relative_to(self.delivery_root):
+                raise ValueError("delivery path escapes pinned root")
+            payload = path.read_bytes()
+            if sha256(payload).hexdigest() != info["sha256"] or len(payload) != info["bytes"]:
+                raise ValueError(f"delivery content mismatch: {name}")
+        package = self.delivery_root / "package"
+        self.package_manifest = json.loads((package / "manifest.json").read_text())
+        self.root = package / "workspace"
+        files = {name: {"sha256": info["candidate_sha256"]}
+                 for name, info in self.package_manifest["sources"].items()}
+        for name, info in files.items():
+            if sha256((self.root / name).read_bytes()).hexdigest() != info["sha256"]:
+                raise ValueError(f"published source mismatch: {name}")
+        expected_python = {name for name in files if name.startswith("rm27_exchange/")}
+        actual_python = {p.relative_to(self.root).as_posix()
+                         for p in (self.root / "rm27_exchange").rglob("*.py")}
+        if actual_python != expected_python:
+            raise ValueError("unexpected code in pinned recorded package")
+        self.receipt = {"source_revision": RECORDED_REVISION, "files": files}
+        self._import_official_api()
+        self.projection = importlib.import_module("rm27_exchange.handover_consumers")
+        self.recording = importlib.import_module("rm27_exchange.handover_recording")
+        # Rebuild from supplied raw sensors/trace and captured source identities.
+        # Missing legacy PX4 originals prevent an aggregate originals_verified.
+        self.recorded_fixture = self.recording.rebuild_recorded_fixture(self.root)
+        if self.recorded_fixture != self.validation.read_json(self.root / self.recording.FIXTURE):
+            raise ValueError("recorded fixture differs from raw-source reconstruction")
+        self.registry = self.api.HandoverRegistry.from_dict(self.recorded_fixture["registration"])
+        self.recorded_rows = {r["scenario_id"]: r for r in self.recorded_fixture["rows"]}
+
+    def project_recorded_estimate(self, snapshot, *, now_s):
+        """Return source-frame estimated kinematics only, bound to this release.
+
+        This is not a 45D actor observation. Target geometry is absent in the
+        released records. Diagnostic actuator truth never enters these values.
+        """
+        row = self.recorded_rows.get(snapshot["snapshot_id"])
+        if row is None or self.api.digest(snapshot) != self.api.digest(row["snapshot"]):
+            raise self.blocked("snapshot is not the pinned recorded revision")
+        result = self.projection.project_estimated_values(snapshot, self.registry, now_s=now_s)
+        values = result["values"]
+        available = np.concatenate((values["velocity"], np.asarray(values["rotation"]).T.ravel(),
+                                    values["omega_body"])).astype(np.float32)
+        if available.shape != (15,) or not np.isfinite(available).all():
+            raise self.blocked("nonfinite recorded kinematics")
+        result["available_actor_features"] = {
+            "start": 30, "stop": 45, "values": available.tolist(), "dtype": "float32",
+            "scope": "source-world convention; not approved receiver-model input"}
+        result.update(scope="OFFLINE_RECORDED_ESTIMATE_PROJECTION_ONLY", runtime_trusted=False,
+                      actor_input_ready=False, source_revision=RECORDED_REVISION)
+        return result
+
+    def recorded_actor_observation(self, snapshot, *, now_s):
+        """Fail closed: available kinematics do not supply the missing goal."""
+        self.project_recorded_estimate(snapshot, now_s=now_s)
+        if snapshot["target_geometry"] is None:
+            raise self.blocked("missing registered target geometry: actor features 0:30 unavailable")
+        raise self.blocked("receiver model/target registration has not been validated")
+
+    def assess(self, snapshot):
+        result = super().assess(snapshot)
+        row = self.recorded_rows.get(snapshot["snapshot_id"])
+        admitted = row is not None
+        if admitted:
+            projected = self.project_recorded_estimate(snapshot, now_s=row["replay_now_s"])
+            result["estimated_projection"] = projected
+            result["actor_observation"].update(
+                reason="Estimated kinematics invert exactly; registered target/goal absent, "
+                       "so 0:30 unavailable. Receiver model equivalence and runtime trust not established.",
+                available_feature_ranges=[[30, 33], [33, 42], [42, 45]],
+                unavailable_feature_ranges=[[0, 30]],
+                available_scope="SOURCE_WORLD_OFFLINE_ESTIMATE_ONLY")
+        result["qualifications"] = {
+            "package_source_identity": {"status": "PASS", "source": RECORDED_REVISION},
+            "data_admitted": {
+                "status": "PASS" if admitted else "BLOCKED",
+                "profile": "RECORDED_SIM_ESTIMATED" if admitted else None,
+                "source": "published fixture + raw-source rebuild + official admission" if admitted
+                          else "legacy diagnostic record lacks registered estimate"},
+            "actor_input_ready": {"status": "BLOCKED", "source": result["actor_observation"]["reason"]},
+            "physical_branch_ready": {
+                "status": "BLOCKED", "source": "actuator_state UNKNOWN; diagnostic activation is not "
+                "a complete restored branch; last-applied command/timing, memory, horizon, solver "
+                "scope and receiver model/target equivalence not established"},
+            "ctbr_authority_ready": {
+                "status": "BLOCKED", "source": "REFERENCE_TRAJECTORY protocol; raw same-tick commands "
+                "are not original leases or predecessor held-command evidence"},
+            "independent_split_ready": {
+                "status": "BLOCKED", "source": "one admitted dev family; adjacent frames are correlated"},
+            "evaluation_semantics_ready": {
+                "status": "BLOCKED", "source": "local first-contact latch is not shared separation/recovery; "
+                "full-task scorer and model compatibility unresolved"},
+        }
+        result["originals_verified"] = admitted
+        result["originals_scope"] = "recorded family source-backed rebuild" if admitted else "legacy raw not delivered"
+        return result
+
+    def fixed_protocol(self):
+        protocol = super().fixed_protocol()
+        protocol.update(source_revision=RECORDED_REVISION,
+                        protocol_revision="n1-r9-a-g0-19846d09",
+                        previous_protocol="n1-r9-a-g0-9ea8051 preserved unchanged",
+                        delivery_manifest_sha256=DELIVERY_SHA256,
+                        source_originals_verified={
+                            "asm2-moving-handover-01-02-common-prefix": True,
+                            "fixed-waypoints-half-height-001:single-source-trajectory": False})
+        for case, snapshot in zip(protocol["cases"], self.replay(), strict=True):
+            case["qualifications"] = self.assess(snapshot)["qualifications"]
+        admitted = [s for s in self.replay() if s["snapshot_id"] in self.recorded_rows]
+        protocol["denominators"].update(
+            admitted=len(admitted),
+            admitted_dev_families=len({s["source"]["trajectory_family_id"] for s in admitted}))
+        protocol["r9_b"] = {
+            "mechanism": "UNSELECTED", "decision": "NO_GO_DATA_AND_COMPATIBILITY_GATES",
+            "training": "NOT_LAUNCHED", "native": "NOT_LAUNCHED",
+            "reason": "Time-limited user decision authority does not waive scientific readiness gates"}
+        return protocol
+
+
 def main():
     """Offline inspection to stdout; never creates a simulator or invokes policy."""
-    consumer = SharedScenarioConsumer()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", choices=(REVISION, RECORDED_REVISION), default=REVISION)
+    args = parser.parse_args()
+    consumer = (RecordedScenarioConsumer() if args.release == RECORDED_REVISION
+                else SharedScenarioConsumer())
     print(json.dumps(consumer.fixed_protocol(), indent=2, allow_nan=False))
 
 

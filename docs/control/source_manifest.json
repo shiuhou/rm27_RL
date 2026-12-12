@@ -1,0 +1,211 @@
+{
+  "title": "RM27 flight, terminal attitude, contact and recovery guide",
+  "document_version": "2026-11-28-v3",
+  "user_facing_timezone": "America/New_York",
+  "scope": "Documentation synthesis, primary-source review and analytic illustrations; no new flight/training evidence",
+  "repo": {
+    "name": "shiuhou/rm27_drones",
+    "commit": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+    "read_date": "2026-11-28",
+    "files": [
+      {
+        "path": ".agents/docs/contracts/STATE.md",
+        "sha": "162f379f6e7ace23209bb60ad3bfe76dbaf6d409",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/STATE.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 10343,
+        "retrieved_content_git_blob_sha": "162f379f6e7ace23209bb60ad3bfe76dbaf6d409",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": ".agents/docs/contracts/CONTROL.md",
+        "sha": "6a2b900116f52f6717a5d35de2b677e1c908d310",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/CONTROL.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 10132,
+        "retrieved_content_git_blob_sha": "6a2b900116f52f6717a5d35de2b677e1c908d310",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": ".agents/docs/contracts/DYNAMICS.md",
+        "sha": "61000c9a0194a53a59a4ffc840665ef70dd52218",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/DYNAMICS.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 9092,
+        "retrieved_content_git_blob_sha": "61000c9a0194a53a59a4ffc840665ef70dd52218",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": ".agents/docs/contracts/EVALUATION.md",
+        "sha": "7acb2b8fab6671bda92f5b3995cfd804b6a963ee",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/EVALUATION.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 15017,
+        "retrieved_content_git_blob_sha": "7acb2b8fab6671bda92f5b3995cfd804b6a963ee",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": ".agents/docs/contracts/GEOMETRY.md",
+        "sha": "4ebfeb2874be57d44bb4ef0ede0d7bf2a9bd3ef8",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/GEOMETRY.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 9896,
+        "retrieved_content_git_blob_sha": "4ebfeb2874be57d44bb4ef0ede0d7bf2a9bd3ef8",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": ".agents/docs/contracts/README.md",
+        "sha": "9d07b93961b6b34a47669849ae598ff5ad2fcfc5",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/README.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 21011,
+        "retrieved_content_git_blob_sha": "9d07b93961b6b34a47669849ae598ff5ad2fcfc5",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": "onboard/.agents/docs/SPEC.md",
+        "sha": "a62e093babac315c22bf908751634db487554c56",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/onboard/.agents/docs/SPEC.md",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 16919,
+        "retrieved_content_git_blob_sha": "a62e093babac315c22bf908751634db487554c56",
+        "matches_server_blob_sha": true
+      },
+      {
+        "path": "components/rm27_non_rl/configs/asm2_contact_recovery.json",
+        "sha": "5861db6619335ce2074aba00dd4fba824ab17803",
+        "url": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/components/rm27_non_rl/configs/asm2_contact_recovery.json",
+        "ref": "40ebadfc9c14c25d7f0837bed256259eb798d216",
+        "size_bytes": 2921,
+        "retrieved_content_git_blob_sha": "5861db6619335ce2074aba00dd4fba824ab17803",
+        "matches_server_blob_sha": true
+      }
+    ]
+  },
+  "fast_perching_author_code_commit": "d4c0a7e66d9fa9939171b01b96fb4a4fb7cb577b",
+  "notion_parent_last_edited_utc": "2026-11-28T10:27:18.157Z",
+  "source_snapshots": [
+    {
+      "id": "PLAN-A",
+      "original_name": "planA(1).md",
+      "path": "sources/PLAN_A_REFERENCE.md",
+      "source_date": "2026-11-28",
+      "library_file_id": "libfile_33b0b8494b308191953fac3b1f6b4621",
+      "sha256": "5b13ffe8411bdad5d6cf9b128fb045f75b9059e1f60ff89a5d237f393b0cc73b",
+      "size_bytes": 18438,
+      "status": "user-provided proposal; original bytes preserved; not an active PLAN"
+    },
+    {
+      "id": "PLAN-B",
+      "original_name": "planB(1).md",
+      "path": "sources/PLAN_B_REFERENCE.md",
+      "source_date": "2026-11-28",
+      "library_file_id": "libfile_b0ef6b8c2ae48191bbeedcb7e06472e8",
+      "sha256": "7761b2696ee4a727b4b1524bbd691a5ed7059216de5dc7389617ecea9c1f32d7",
+      "size_bytes": 19151,
+      "status": "user-provided proposal; original bytes preserved; not an active PLAN"
+    },
+    {
+      "id": "PLAN-C",
+      "original_name": "planC(1).md",
+      "path": "sources/PLAN_C_REFERENCE.md",
+      "source_date": "2026-11-28",
+      "library_file_id": "libfile_e497981bb5848191842aa72c360cf72a",
+      "sha256": "3598a078a2c4dd97db55763e2cdacd246caab8ad82e7e4ca35acadc86b7d6e2c",
+      "size_bytes": 19244,
+      "status": "user-provided proposal; original bytes preserved; not an active PLAN"
+    },
+    {
+      "original_name": "notion_rl_source.txt",
+      "path": "sources/NOTION_RL_RESEARCH_2026-11-28.txt",
+      "url": "https://app.notion.com/p/42612e53b51181c5946ce1a35fe520b1",
+      "read_date": "2026-11-28",
+      "sha256": "3e53be1c598a859cf5e4bd564d27315124efc0e672d1c64bb11e6215891cc0cd",
+      "size_bytes": 21439,
+      "status": "retrieved page-body text; original page markup retained; not embedded HTML source"
+    },
+    {
+      "original_name": "notion_rl_original_appendix.txt",
+      "path": "sources/NOTION_ORIGINAL_APPENDIX_2026-11-28.txt",
+      "url": "https://app.notion.com/p/42612e53b51181ddb352f256fae1f0d2",
+      "read_date": "2026-11-28",
+      "sha256": "bd12474f78bd52af3f93eb027a990be2c0d5ca74bdc764362d0d13aa458dfc6b",
+      "size_bytes": 14433,
+      "status": "retrieved page-body text; original page markup retained; not embedded HTML source"
+    },
+    {
+      "id": "LIT-DEEP-V2",
+      "original_name": "RM27-literature-deep-read-v2.md",
+      "path": "literature/RM27-literature-deep-read-v2.md",
+      "source_date": "2026-11-28",
+      "sha256": "dabe7314d1673afbe03d34630d2d408b9b71492463a44187d49ffe8807344e24",
+      "size_bytes": 73367,
+      "status": "User-uploaded literature report, original bytes preserved; 36 numbered entries. Per source report, 34 full-text/PDF-based, #12 and #15 abstract/supplement only; #29 preprint rather than publisher version. No fresh per-paper verification during integration."
+    }
+  ],
+  "space_reads": [
+    {
+      "url": "https://chatgpt.com/space/page_f96f8243df8c819192f839fffd5108cf",
+      "read_date": "2026-11-28",
+      "snapshot_sha256": "7e4689e15b80e25b07251548ef69deabdbd5dc114bbf5e0e7589bd91baa90fd2",
+      "scope": "Nov 28 handover reports are documentary; older baseline retained"
+    },
+    {
+      "url": "https://chatgpt.com/space/page_0a564a87a108819181a5e0f450e3283b",
+      "read_date": "2026-11-28",
+      "snapshot_sha256": "ef776d640f3beec5726fa83b2085b5113f38e6211d627733484ddf8a0032ee82",
+      "scope": "Nov 17 technical-state historical reports"
+    }
+  ],
+  "baseline_guide_sha256": "3de3b4d5851aecd662f4ac315e29d6458aa05b3e96a2cdd5db5f483a125fee38",
+  "guide_sha256": "135ab136ab5a43e8c4d3670d480cc90fafc88aa1296ae0699873b22622a0660a",
+  "paper_and_document_urls": {
+    "R-STATE": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/STATE.md",
+    "R-CONTROL": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/CONTROL.md",
+    "R-DYN": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/DYNAMICS.md",
+    "R-EVAL": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/EVALUATION.md",
+    "R-GEOM": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/GEOMETRY.md",
+    "R-CONTRACTS": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/.agents/docs/contracts/README.md",
+    "R-SPEC": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/onboard/.agents/docs/SPEC.md",
+    "R-CFG": "https://github.com/shiuhou/rm27_drones/blob/40ebadfc9c14c25d7f0837bed256259eb798d216/components/rm27_non_rl/configs/asm2_contact_recovery.json",
+    "N-RL": "https://app.notion.com/p/42612e53b51181c5946ce1a35fe520b1",
+    "N-RAW": "https://app.notion.com/p/42612e53b51181ddb352f256fae1f0d2",
+    "PLAN-A": "https://chatgpt.com/library?file_id=libfile_33b0b8494b308191953fac3b1f6b4621&account_id=personal",
+    "PLAN-B": "https://chatgpt.com/library?file_id=libfile_b0ef6b8c2ae48191bbeedcb7e06472e8&account_id=personal",
+    "PLAN-C": "https://chatgpt.com/library?file_id=libfile_e497981bb5848191842aa72c360cf72a&account_id=personal",
+    "S-NOW": "https://chatgpt.com/space/page_f96f8243df8c819192f839fffd5108cf",
+    "S-RESEARCH": "https://chatgpt.com/space/page_0a564a87a108819181a5e0f450e3283b",
+    "P-FAST": "https://arxiv.org/pdf/2203.01061v2",
+    "P-FAST-CODE": "https://github.com/ZJU-FAST-Lab/Fast-Perching/tree/d4c0a7e66d9fa9939171b01b96fb4a4fb7cb577b",
+    "P-PERCH3": "https://arxiv.org/html/2606.03441v3",
+    "P-PERCH1": "https://arxiv.org/html/2606.03441v1",
+    "P-HOPF": "https://doi.org/10.1007/978-3-030-28619-4_20",
+    "P-ACRORL": "https://rislab.org/papers/RodSayRat260526.pdf",
+    "P-RECOVERY": "https://bdml.stanford.edu/pmwiki/uploads/Main/PerchingPublications/IROS_2015_Recovery.pdf",
+    "P-POWERLINE": "https://arxiv.org/html/2202.06434v1",
+    "P-REACH": "https://arxiv.org/abs/0911.4625",
+    "P-PX4": "https://docs.px4.io/main/en/msg_docs/VehicleRatesSetpoint"
+  },
+  "not_run": [
+    "4090/5060 live host audit",
+    "Obsidian Vault audit",
+    "PPO training",
+    "MuJoCo contact rollout",
+    "PX4 SITL",
+    "hardware flight",
+    "real motor system identification"
+  ],
+  "original_log_policy": "Historical outcomes remain reported and scoped; no merging of models, checkpoints, scorers, seeds or denominators.",
+  "previous_guide_sha256": "82a617d5355143007e2fa90101d32caa5b283a3f661f0692a844f535d2def5cf",
+  "previous_zip_sha256": "ff760413c5a634756bd6c436e9c1825be29648e3415cc8b57761e40d2e0bd5f5",
+  "revision_history": [
+    {
+      "version": "2026-11-28-v2",
+      "scope": "Previous guide, source review and analytic visualizations. Existing repo/space/paper retrieval records above refer to this revision."
+    },
+    {
+      "version": "2026-11-28-v3",
+      "scope": "Documentation-only literature integration: original uploaded report, index, guide cross-links, README and manifest. No additional source-paper, live-host or engineering execution verification."
+    }
+  ]
+}

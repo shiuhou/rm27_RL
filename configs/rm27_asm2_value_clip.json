@@ -1,0 +1,18 @@
+{
+  "study_id": "v3-value-clip",
+  "variant": "collection-head-value-clip-v1",
+  "output": ".agents/runs/n1-r9-normal-entry/v3-value-clip",
+  "historical_baseline": ".agents/runs/n1-r9-normal-entry/full-task-approach-v2/baseline",
+  "seed": 42724,
+  "device": "cpu",
+  "pilot_decisions": 2048,
+  "max_training_seconds": 10800,
+  "max_decisions": 98304,
+  "evaluation_checkpoints": [0, 2048, 32768, 65536, 98304],
+  "evaluation_times": [0.0, 0.595],
+  "evaluation_cap": 70,
+  "training_trace_stride": 64,
+  "authorization": "User long-running research commission; pilot and expansion decided by the research agent. Historical experiment budgets remain closed.",
+  "hypothesis": "Collection-coordinate value clipping removes false initial clipping from a moving ValueNorm and improves learning under the unchanged full-task setup.",
+  "adoption": "Assess original contact/recovery/full-task/hard-failure/body-loading outcomes against archived CPU baseline at 65536 and 98304; loss improvement alone is insufficient. Late .595 starts are diagnostic only."
+}

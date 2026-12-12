@@ -1,0 +1,97 @@
+{
+  "schema": "rm27.approach_scales_v2/1",
+  "parameters": {
+    "profile": "balanced_potential_v2",
+    "gamma": 0.995,
+    "amplitude": 0.29500012876827675,
+    "quality_weights": {
+      "position": 0.2,
+      "alignment": 0.2,
+      "normal_speed": 0.2,
+      "tangent_speed": 0.2,
+      "body_rate": 0.2
+    },
+    "native_gates": {
+      "normal_speed_min_m_s": 0.02,
+      "normal_speed_max_m_s": 0.35,
+      "tangent_speed_max_m_s": 0.25,
+      "body_rate_max_rad_s": 1.5,
+      "alignment_max_deg": 8.0
+    },
+    "position_narrow_scale_m": [
+      0.045,
+      0.05,
+      0.1
+    ],
+    "position_broad_scale_m": [
+      0.6365779886849862,
+      0.05,
+      0.3874548442560344
+    ],
+    "alignment_scales_deg": [
+      8.0,
+      27.49781591450466
+    ],
+    "normal_excess_scales_m_s": [
+      0.35,
+      0.49202864206015595
+    ],
+    "tangent_excess_scales_m_s": [
+      0.25,
+      1.2090456793559903
+    ],
+    "rate_excess_scales_rad_s": [
+      1.5,
+      1.5
+    ],
+    "calibration": {
+      "rows": 63,
+      "percentile": 95.0,
+      "percentile_method": "linear",
+      "point_reduction": "maximum_residual_per_state_before_percentile",
+      "data": "REGISTERED_RESET_STATES_ONLY_NO_FUTURE_OR_EVALUATION_LABELS"
+    }
+  },
+  "calibration_receipt": ".agents/runs/n1-r9-normal-entry/full-task-approach-v2/calibration.json",
+  "calibration_source_sha256": {
+    ".agents/runs/n1-r9-normal-entry/full-task-approach-v2/calibration-rule.json": "c85c31b0434302fac6884c5754ab588a11c1bdb35428eb07832208cfde08cfda",
+    ".agents/runs/n1-r9-normal-entry/full-task-pilot-v1/reset-bank.json": "8d01ba2534d31f32c3baca8fd1491ae3eef97f150e07ea95a3eab7199cdb8aa2",
+    "configs/rm27_asm2_normal_entry.json": "ca5898b81f5b3d832fe6028f50aaddbaf55424fe9379608de62686916c35bb81",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/nominal/transitions.json": "a08db5705146410a8b2fd0f2d8d1cfa370c0fb22dfbe1f560da60e079305a859",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/nominal/contacts.json": "c0da1f3d5a4f8b5c90e3d71ec697bb3e74ea37581d19b65463809b528cafa182",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/nominal/outcome.json": "3d0d9c1b9ba6626f254fa5db3491cf8bdafdd6f543ef10bad3d7336612d9077f",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/nominal/trajectory.npz": "e96b131def0767010aec1babab1af5a7d94ee43f655feb555f40557b4b8957b3",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/nominal/actor-commands.npz": "1fb69816f5db5c21d1ef63f9a6952cee8ac45e39130da29916ea757881aa8879",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_minus/transitions.json": "04dcf585282a51e022fafd50c47f29e042e4a40f79fb7a284184726517739913",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_minus/contacts.json": "0c324b6a88660ca1813dc9011e712f07c7cdf5795a1cc0c65d82d6ad57e5571a",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_minus/outcome.json": "821a3f1464ac7c2e83de10674da0fd5b06c4fea1a76a395d49c0ad618d604c21",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_minus/trajectory.npz": "2b060dd1a896721eecbc7c1cd90606a6ce11936fa15a24993928d61573d17e98",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_minus/actor-commands.npz": "d3e6c487b2405b0cce48f4a2d0b305323a45012f027006649bbaa27b80ccd34d",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_plus/transitions.json": "363f6ba1ba5181eacee5812ab6e7fdb8beb6a1e9fa228d0d46a4d1d82f77af07",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_plus/contacts.json": "5bdfd896fa1dec0daf8f6aa7c62b9ea6b8b224373f536e8eb73651339274ccc9",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_plus/outcome.json": "653a82a7db655592e13e7f5f7fb35c218e776f1c24320bc00e81862d679c998c",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_plus/trajectory.npz": "7815d2013ca36c0261afce0c556cb6204027a8db63c5fc4628fe6d73ad3ad14b",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/distance_plus/actor-commands.npz": "6cd37a577ee7219312d356ced82dd2c5b51d6f98998cc7121f49d05b36732e79",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_minus/transitions.json": "289f9784adfe4e454ce6967f5d75f5d500ddb84f64a2d13164b1e6dcaa262515",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_minus/contacts.json": "253f819c6963482e6c8469879b62e546d05ff242304b1345d7fc5be65a0b5c10",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_minus/outcome.json": "d136d20f4a9ce8a3d706a615c008fbe25eb5b108048904db6942ad5324a858f9",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_minus/trajectory.npz": "a4459710c1d1c66679a5f931896d8800bb0d04cf5288d59fa11b4e2ec985492b",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_minus/actor-commands.npz": "b7f99fa0dffd5015ca87e44e4ac906c14f2aa009e97172ef83cc59c8dbe446c0",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_plus/transitions.json": "4c085bd4663129252051c1c094f13d2e9e45ea60dc4d1cace0561c6d506ebed7",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_plus/contacts.json": "3d0124c641d56319086933f31567973f638ceaf06ca9ea1314f8384c66872d24",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_plus/outcome.json": "8f96fe526b8b71b4d4280aedfb571192a6a133155f5ff0096ed0d953f3f1684b",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_plus/trajectory.npz": "01036885c3e5039375047035749894ddda188a86746dd92b4661863afcb4a729",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/height_plus/actor-commands.npz": "7cf9a59300ac8f1c1a9de902760bd15e0954796c6915a0dc77496de7a526c419",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_minus/transitions.json": "c1a35c2a9bf6736847ce43054096b0a279d2431898dfa8b9c22e01ec20ab8986",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_minus/contacts.json": "363ffc31a8ba43ddf7901073aa7c94b4420f06806c925abef5f3113f845dca28",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_minus/outcome.json": "4c18cbeb9a8c1e8a8551abb57e1f454f0c07459399ee63040b2f36217f6e8939",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_minus/trajectory.npz": "237a3aadb36f7a024e6cbd89078b1a123278dafad4f169bb83db0b7223ac8f76",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_minus/actor-commands.npz": "396d0f3bdc823d7363261edb054588610f9e4663e9ac34b628b02add351a0bac",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_plus/transitions.json": "651987ef60979f0f35623698ceb20811e1716f9e1d33d57cd78d5162cea8ba83",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_plus/contacts.json": "91917fac0b844faf8e4c68d727169028d46d327abd99bee53d118e153a7baef2",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_plus/outcome.json": "786187996838d5c30eef736d629fb623204dbfaff5b9c2556c1caf0d7ef75b5c",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_plus/trajectory.npz": "1b09b8cad99896caf3ac5d8ffccb6ee13fb90ba4808d6017547bac43170b0dc0",
+    ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1/baseline/evaluation/000000/normal/speed_plus/actor-commands.npz": "aec3065abb7805424dd3c972201bbddbaa611161026827e66b877d2935365493",
+    ".agents/runs/n1-r9-normal-entry/full-task-approach-v2/calibrate.py": "0d7c71c0683394fe58d238a2e742f22ead4b770371c2a314161e3067248228fe"
+  }
+}

@@ -85,7 +85,7 @@ def compiled_envelope(plant):
     """Extract support vertices without changing the model or stepping physics."""
     m, d = plant.model, plant.data
     # Kinematics alone supplies the compiled frames. A full forward solve at
-    # the coordinate origin would unnecessarily place the body in the armor.
+    # the coordinate origin would unnecessarily place the body in the contact surface.
     mujoco.mj_resetData(m, d)
     d.qpos[:] = [0., 0., 0., 1., 0., 0., 0.]
     mujoco.mj_kinematics(m, d)

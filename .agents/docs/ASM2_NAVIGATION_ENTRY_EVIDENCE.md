@@ -1,6 +1,6 @@
 # ASM2 视觉导航进场要求：现有证据与待验证范围
 
-日期：2026-11-15。依据用户确认的 [导航／RL 分工](SPEC.md#41-視覺導航與-rl-分工確認2026-11-15)。本轮仅分析已存档数据，新增训练 transitions = 0，新增 native rollout = 0。
+原始数据分析：2026-11-15；方向更新：2026-11-19。依据用户确认的 [导航／RL 分工](SPEC.md#41-視覺導航與-rl-分工確認2026-11-15)及 SPEC §4.3。原样保留下面的历史样本；本次仅新增本地 synthetic 进场设计，新增训练 transitions = 0，新增 native rollout = 0。
 
 ## 结论与可交付级别
 
@@ -10,7 +10,7 @@
 
 ## 坐标与高度
 
-本轮核对 `contact_task.load_contact_spec`：仿真平移后原点为装甲板中心，世界 Z 为重力反方向。保存的目标旋转矩阵列为沿坡、横向、朝飞机侧法线：
+本轮核对 `contact_task.load_contact_spec`：仿真平移后原点为研究接触面中心，世界 Z 为重力反方向。保存的目标旋转矩阵列为沿坡、横向、朝飞机侧法线：
 
 ```text
 沿坡 e_s = [ 0.8870284342, 0, 0.4617148005]
@@ -67,15 +67,39 @@ R5/R5.1 扰动为位置 ±0.5 mm 与同方向速度 ±5 mm/s **同时改变**，
 
 规划轨迹数据来源：[已存档三轨迹比较](../runs/asm2-terminal/hover-comparison/comparison.json)、[近法向轨迹指标](../runs/asm2-terminal/direct-normal-hover/review-metrics.json)。这些案例与 R5 分开统计，不混合控制器或任务分母。未重新检查全部历史 pins 或重复旧审计。
 
+## 舊弧線與正常入口直線的可比範圍（2026-12-03）
+
+**CONFIRMED／保存state重算，非新航次。** Phase 3 `stationary_2` 從板中心相對X/Z=−.300/.577m、零速度開始，先向負X退.557m再回來，路長1.595m、最大離起終點弦.671m；2.0972s原收據合格。Phase 2 `witness-final` 起點−.111/.213m、零速，先退.372m、離弦.390m、1.7999s合格。兩者是規劃reference加CTBR回授，實際mixer／motor lag／Native積分；不是直接覆寫pose，也不是RL。`terminal-set/stationary_2-across_plus-3` 起點則已向外／向下運動，1.245s前優化控制、之後Fixed A，1.4956s合格；也不能稱為全程自主。合格沿歷史receipt，未重算scorer。三者world-Z最大值皆為起點高度，弧線不等於爬升。特定使用者記憶畫面的身份尚未確認。
+
+最新contact nominal從−.756/.04885m、正X1.6379m/s開始，.5945s合格，路長.747693m、離弦13.694mm；分線1024與最新完整保存states及motor_thrust逐元素相同，BC2048與最新共5946樣本最大位置差.105mm。故不能把直線歸因分線或近期訓練，也不能把不同入口／控制器的弧線與直線當單因子配對。COM平面距離／相對高度不是整機淨空／離地高度。
+
+**適用限制。** Phase 2保存pitch rate指令最大2.755rad/s，超過現Actor±2rad/s；選定Phase 3為1.9845rad/s，不能泛稱弧線必須超限。舊reference含已知模型的馬達lag前饋補償，其成功不自動延伸到PX4。最新同physical初態改PX4時，.30s pitch−9.115°對原−13.129°，.45s速度1.10039對.93150m/s；支持轉姿／減速時序差異，但未隔離PID、估測／controller初始化與分布偏離。先前body-first停止後沒有資料，後續底面接觸UNKNOWN。
+
+保存比較來源：`contact-trajectory-lineage-20261202/comparison.json` 含七案例指標與來源hash；六個舊檔hash與既有審計一致。診斷的5°pitch／10%減速是描述地標，不是任務閾值。軌跡形狀、既有合格收據與實機可行性須分開；部署入口與PX4下更早轉姿／制動的收益仍須同入口、同底層配對證據，不先硬性要求一種形狀。
+
 ## 如何收敛成可给导航的数值规范
 
-1. **接口注册。** 导航侧提供绿灯与板面的实际几何关系、定位参考点、可实现的接近速度／姿态范围、估计误差和时延。本研究侧负责将其映射到板中心坐标，给出位置、高度和速度要求；不要求导航复现 witness。
-2. **候选选择。** 用上述完整成功状态及失败邻居约束候选，把导航真正能持续接近产生的低角速度状态与当前带旋转样本分开。保留所有状态耦合，不能只替换速度或姿态后沿用成功标签。
-3. **唯一下一项建议，尚未执行：冻结一项“导航可达进场状态的 Fixed A 接管验证”。** 先得到导航可达性与误差资料，再预登记少量成组的位置、高度、速度及完整执行器状态，运行 frozen Fixed A；另验控制交接延迟和能否安全退出。预算与 manifest 需另行确定和授权，不自动新增 rollout，不训练。若普通导航状态无法被当前策略接住，明确记录控制能力缺口，不强迫导航制造研究用的极窄旋转状态。
-4. **分级发布。** 首次接触验证通过后，只发布带来源和误差范围的“接触候选进场规范”；完整触板后恢复与退出能力另行通过，才发布完整任务接管许可。每个导航参数必须绑定对应姿态、速度、执行器条件与估计质量，不能发布无条件的单个距离阈值。
+2026-11-19 当前路径取代原「先等导航资料，再用 Fixed A 验证」建议；旧数值与实验结论不变。
+
+1. **RL 研究先给设计候选。** 从正常带速飞行向居中底面接触／恢复目标搜索，不要求导航制造已经转到一半的状态。`normal_entry.py` 已凍結8个Sobol名义设计和8个相关across变体，来源只有一个synthetic family，非官方G0或导航录制。
+2. **先验搜索量，不是导航指令。** 水平前距0.30–0.75 m、相对板中心重力高度−0.05–0.30 m、水平接近速度0.20–0.80 m/s、横向±0.04 m。当前注册坐标下p=(-d,a,h)，法向距离为0.4617148*d+0.8870284*h；不能把d当旧表中的法向距离。v=(u,0,0)，不从法线上静止释放。姿态和motor来自level translating trim proposal，需native prelude取得真实完整分支后才可评估。
+3. **模型可行性先行。** 有界B-spline Direct-CTBR shooting／Powell搜索接触和恢复区域，不追一个archived state、不预置向外绕／反转时间；完整task指标允许滑动、再接触后恢复。尚无新优化或native结果，16 candidates均未评估，不能写成0/16失败。实际净空、post-contact dynamics及退出裕量UNKNOWN。
+4. **再用RL确认控制能力与宽度。** 不同固定入口、独立来源和扰动下，由同一策略自主完成，才能从模型可行提升到RL证据。optimizer action不当teacher，历史Fixed A只作末段对照。±0.5 mm／±5 mm/s为数值敏感度，不能覆盖真实导航误差。
+5. **分级发布与导航校对。** 输出耦合进场建议和仍待验证项，再与实际导航可达性、绿灯注册、估测延迟和退出能力校对。部署前仍需正式G0与独立source证据；不让这些runtime缺项阻止当前本地离线设计。完整接管许可需contact／separation／recovery和退出分别有证据。
+
+首包13项CPU测试PASS仅验证候选／离线指标逻辑。manifest：`../runs/n1-r9-normal-entry/candidate_manifest.json`；完整算法与预算提案见DESIGN §6.7，唯一执行计划为PLAN §34.13。唯一下一工作是该有界可行性pilot的continuous episode／objective preflight与execution freeze，尚不运行。
 
 当前尚不能诚实地指定“飞到某高度、距离、速度即可接管”。可以立即交付上表用于双方接口讨论，不能把它加载成导航执行指令。
 
-## 本轮验证
+## 2026-11-15 原始证据提取验证（保留）
 
 保存数据提取入口：[extract.py](../runs/asm2-terminal/navigation-entry-evidence/extract.py)。仅使用 JSON/NPZ 与数组运算，不导入仿真器或控制器。五个名义初始状态与实际／目标电机值逐项匹配 manifest；目标坐标变换与旧分析一致；原始名义及匹配扰动 outcomes 已读取。未重新评估策略，未修改历史数据、模型、scorer、checkpoint 或导航实现；无 commit/push。
+
+
+## 最新增量：正常帶速模型例與六個數值鄰近點（2026-11-19）
+
+PLAN §34.19在水平距板中心約.756m、相對高度+.0489m、水平速度1.638m/s、level／zero-rate／trim motors的同一入口，把規劃終端法向速.18改為.03m/s，取得原native合格首觸、全3s無body signed／loaded、分離恢復與完整重放exact。這是optimizer＋既有PD的模型witness，非Fixed A或RL政策成果。
+
+使用者隨後批准§34.20：d=−world-x與gravity height各±.5mm、world-vx±5mm/s，其他物理／actuator成分固定，各自重新規劃。六個新native皆原首次QUALIFIED／recovery PASS／body接觸0，最大signed穿入15.215–15.280µm。幅度只沿用R5.1數值量級，軸／uncoupled與replanning protocol不同；不改舊R5/R5.1結論或舊config。
+
+這些資料支持六個近鄰離散模型可行點，source family仍只有1。不能把它當導航誤差要求、把單軸端點拼成聯合盒，或宣稱一個固定controller／RL policy已穩健。位置相差僅毫米、速度相差僅mm/s；距離／高度／速度的實用進場範圍與獨立導航來源仍UNKNOWN，0.756m／1.638m/s也不是部署建議。來源、完整state／motor／命令及分母在derived-entry/entry-neighbors-v1/manifest.json、results.json及唯一PLAN §34.20；全部預算已關閉，0PPO。

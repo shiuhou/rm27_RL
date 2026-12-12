@@ -1,0 +1,13 @@
+{
+  "history_controls": [
+    1,
+    4,
+    8,
+    16
+  ],
+  "max_full_history_abs_error_N": 1e-10,
+  "baselines": {
+    "pd": ".agents/runs/asm2-flight/mujoco-pd",
+    "ver2": ".agents/runs/asm2-flight/mujoco-ver2"
+  }
+}

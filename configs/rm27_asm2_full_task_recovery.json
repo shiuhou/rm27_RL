@@ -1,0 +1,129 @@
+{
+  "schema": "rm27.full_task_recovery_comparison/1",
+  "study_id": "N1-R9-full-task-recovery-v1",
+  "output": ".agents/runs/n1-r9-normal-entry/full-task-recovery-v1",
+  "arms": {
+    "baseline": {
+      "recovery_profile": "baseline"
+    },
+    "candidate": {
+      "recovery_profile": "reflex_continuous_v1"
+    }
+  },
+  "initialization": ".agents/runs/n1-r9-normal-entry/native-actor-episode-v1/untrained-initialization.npz",
+  "reset_bank": ".agents/runs/n1-r9-normal-entry/full-task-pilot-v1/reset-bank.json",
+  "seed": 42724,
+  "transitions_per_arm": 98304,
+  "checkpoints": [
+    0,
+    32768,
+    65536,
+    98304
+  ],
+  "native_evaluations_per_arm": 56,
+  "evaluation_source_times_s": [
+    0.0,
+    0.595
+  ],
+  "evaluation_sources": [
+    "nominal",
+    "distance_minus",
+    "distance_plus",
+    "height_minus",
+    "height_plus",
+    "speed_minus",
+    "speed_plus"
+  ],
+  "evaluation_action_semantics": "RAW_GAUSSIAN_MEAN_THEN_ORIGINAL_TANH_CTBR",
+  "checkpoint_selection": "FINAL_ONLY_NO_BEST_SELECTION",
+  "replay_rollouts": 0,
+  "device": "cuda",
+  "runtime": {
+    "python": "3.10.15",
+    "numpy": "1.26.4",
+    "torch": "2.5.1+cu124",
+    "mujoco": "3.12.0",
+    "image": "sha256:9c5b00fb775c65913f78f22eadb56912853c1f9f1c38828e53fb99369e29c49e"
+  },
+  "ppo": {
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "learning_rate": 0.0005,
+    "clip": 0.1,
+    "epochs": 4,
+    "minibatches": 16,
+    "max_grad_norm": 10.0,
+    "huber_delta": 10.0
+  },
+  "recovery_candidate": {
+    "parameters": {
+      "tilt_per_rad": 3.0,
+      "rate_per_rad_s": 0.1,
+      "vertical_weight": 1.5,
+      "horizontal_weight": 1.0,
+      "velocity_scale_m_s": 0.5
+    },
+    "formula": "phi(v)=1/(1+(v/0.5)^2); D=3*theta_world_vertical_rad+0.1*body_rate_norm_rad_s+1.5*(1-phi(world_vz_m_s))+(1-phi(world_vxy_norm_m_s)); error=D/(1+D)",
+    "coefficient_per_control": -0.01,
+    "control_dt_s": 0.005,
+    "physics_dt_s": 0.0001,
+    "time_scaling": "sum completed post-qualification interval endpoint errors * physics_dt/control_dt",
+    "activation": "Native qualification latched; no body loading ever including current control interval",
+    "units": "theta radians; omega rad/s; velocities m/s; coefficients nondimensionalize D",
+    "other_reward_terms": "UNCHANGED_FROM_rm27.native_full_task_reward/1",
+    "reference": "REFLEX paper III-E; D/(1+D) is RM27 adaptation, not author code"
+  },
+  "reset_semantics": {
+    "rows": 63,
+    "source_families": 1,
+    "heldout_families": 0,
+    "curriculum": "Original three fixed 32768-decision stages; unchanged weights from pinned reset bank",
+    "physical_restore": "Exact 46D integration, actual and held motor thrust, clock, solver state, previous CTBR and apply time",
+    "gru": "Cold at each new authority episode; full current-episode observation prefix across collector blocks",
+    "events": "Fresh contact-free reset, persistent first-touch/body-load reward ledger through all blocks",
+    "remaining_horizon": "3-source_time_s; no fresh 3s for late states",
+    "termination": "Task deadline or native hard failure terminates; collector cut bootstraps and retains memory; external truncation bootstraps and closes trace",
+    "stage_time_weights": [
+      {
+        "0.575": 0.5,
+        "0.595": 0.5
+      },
+      {
+        "0.2": 0.175,
+        "0.3": 0.175,
+        "0.4": 0.175,
+        "0.5": 0.175,
+        "0.575": 0.15,
+        "0.595": 0.15
+      },
+      {
+        "0.0": 0.5,
+        "0.1": 0.15,
+        "0.2": 0.1,
+        "0.3": 0.075,
+        "0.4": 0.075,
+        "0.5": 0.025,
+        "0.55": 0.025,
+        "0.575": 0.025,
+        "0.595": 0.025
+      }
+    ],
+    "source_weights": "Uniform across seven source trajectories within each selected time"
+  },
+  "acceptance": {
+    "profile": "Original pilot qualified-first-contact + recovery + zero whole-episode body loading + complete horizon + no hard failure",
+    "normal_full_task_gate": {
+      "minimum": 3,
+      "denominator": 7,
+      "require_nominal": true,
+      "minimum_perturbation_axes": 2
+    },
+    "comparison": "Candidate must improve final clean full tasks over baseline at normal entry, satisfy original normal gate, preserve normal/late qualification and recovery, and not increase body-loaded or hard-failure cases; normal improvement must also be present at 65536",
+    "component_progress_only": "Late clean success improvement is recovery-component evidence; it does not satisfy normal-entry adoption",
+    "failures": "Report qualification, qualified-then-recovery, body loading, recontact, earliest hard failure, complete clean task separately",
+    "official_impact_score": "NOT_EVALUATED",
+    "promotion": "No deployment or generalization claim; one seed, one correlated development source family"
+  },
+  "stop": "End each arm at 98304 consumed decisions; immediately stop on source mismatch, nonfinite learner, technical failure or restore discrepancy; no automatic restart, replacement, sweep or extension",
+  "authorization": "New explicit approval bound to frozen study: total196608 transitions and112 native evaluations; historical budgets are closed"
+}

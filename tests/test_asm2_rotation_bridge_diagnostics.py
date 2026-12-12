@@ -77,7 +77,7 @@ class RotationBridgeDiagnosticsTest(unittest.TestCase):
             for variant in sorted(diagnostics.VARIANTS):
                 qualified = (frame, variant) in qualifying
                 touch = (dict(sample_time_s=.0099, groups=["contact_front"],
-                              aircraft_colliders=["front"], target_colliders=["armor"])
+                              aircraft_colliders=["front"], target_colliders=["research_contact_surface"])
                          if qualified else None)
                 reason = "QUALIFIED" if qualified else "NO_SIGNED_TOUCH"
                 rows.append(dict(case="test", phase="rotation", frame=frame, source_frame=frame, variant=variant,

@@ -1,1 +1,5 @@
-"""ASM2 collision candidate. No flight policy, reward, or task qualification."""
+"""ASM2 research modules.
+
+The reusable Contact environment is exposed from ``contact_environment``.
+Historical collision and policy modules retain their own evidence boundaries.
+"""

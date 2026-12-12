@@ -1,0 +1,171 @@
+{
+  "schema": "rm27.full_task_approach_comparison/1",
+  "study_id": "N1-R9-full-task-approach-v2",
+  "output": ".agents/runs/n1-r9-normal-entry/full-task-approach-v2",
+  "arms": {
+    "baseline": {
+      "recovery_profile": "baseline",
+      "approach_profile": "disabled"
+    },
+    "candidate": {
+      "recovery_profile": "baseline",
+      "approach_profile": "balanced_potential_v2"
+    }
+  },
+  "initialization": ".agents/runs/n1-r9-normal-entry/native-actor-episode-v1/untrained-initialization.npz",
+  "reset_bank": ".agents/runs/n1-r9-normal-entry/full-task-pilot-v1/reset-bank.json",
+  "seed": 42724,
+  "transitions_per_arm": 98304,
+  "checkpoints": [
+    0,
+    32768,
+    65536,
+    98304
+  ],
+  "native_evaluations_per_arm": 56,
+  "evaluation_source_times_s": [
+    0.0,
+    0.595
+  ],
+  "evaluation_sources": [
+    "nominal",
+    "distance_minus",
+    "distance_plus",
+    "height_minus",
+    "height_plus",
+    "speed_minus",
+    "speed_plus"
+  ],
+  "evaluation_action_semantics": "RAW_GAUSSIAN_MEAN_THEN_ORIGINAL_TANH_CTBR",
+  "checkpoint_selection": "FINAL_ONLY_NO_BEST_SELECTION",
+  "replay_rollouts": 0,
+  "device": "cpu",
+  "runtime": {
+    "python": "3.10.15",
+    "numpy": "1.26.4",
+    "torch": "2.5.1+cu124",
+    "mujoco": "3.12.0",
+    "image": "sha256:9c5b00fb775c65913f78f22eadb56912853c1f9f1c38828e53fb99369e29c49e"
+  },
+  "ppo": {
+    "gamma": 0.995,
+    "gae_lambda": 0.95,
+    "learning_rate": 0.0005,
+    "clip": 0.1,
+    "epochs": 4,
+    "minibatches": 16,
+    "max_grad_norm": 10.0,
+    "huber_delta": 10.0
+  },
+  "reset_semantics": {
+    "rows": 63,
+    "source_families": 1,
+    "heldout_families": 0,
+    "curriculum": "Original three fixed 32768-decision stages; unchanged weights from pinned reset bank",
+    "physical_restore": "Exact 46D integration, actual and held motor thrust, clock, solver state, previous CTBR and apply time",
+    "gru": "Cold at each new authority episode; full current-episode observation prefix across collector blocks",
+    "events": "Fresh contact-free reset, persistent first-touch/body-load reward ledger through all blocks",
+    "remaining_horizon": "3-source_time_s; no fresh 3s for late states",
+    "termination": "Task deadline or native hard failure terminates; collector cut bootstraps and retains memory; external truncation bootstraps and closes trace",
+    "stage_time_weights": [
+      {
+        "0.575": 0.5,
+        "0.595": 0.5
+      },
+      {
+        "0.2": 0.175,
+        "0.3": 0.175,
+        "0.4": 0.175,
+        "0.5": 0.175,
+        "0.575": 0.15,
+        "0.595": 0.15
+      },
+      {
+        "0.0": 0.5,
+        "0.1": 0.15,
+        "0.2": 0.1,
+        "0.3": 0.075,
+        "0.4": 0.075,
+        "0.5": 0.025,
+        "0.55": 0.025,
+        "0.575": 0.025,
+        "0.595": 0.025
+      }
+    ],
+    "source_weights": "Uniform across seven source trajectories within each selected time"
+  },
+  "acceptance": {
+    "profile": "Original pilot qualified-first-contact + recovery + zero whole-episode body loading + complete horizon + no hard failure",
+    "normal_full_task_gate": {
+      "minimum": 3,
+      "denominator": 7,
+      "require_nominal": true,
+      "minimum_perturbation_axes": 2
+    },
+    "comparison": "Candidate must improve final clean full tasks over baseline at normal entry, satisfy original normal gate, preserve normal/late qualification and recovery, and not increase body-loaded or hard-failure cases; normal improvement must also be present at 65536",
+    "component_progress_only": "Late clean success improvement is recovery-component evidence; it does not satisfy normal-entry adoption",
+    "failures": "Report qualification, qualified-then-recovery, body loading, recontact, earliest hard failure, complete clean task separately",
+    "official_impact_score": "NOT_EVALUATED",
+    "promotion": "No deployment or generalization claim; one seed, one correlated development source family"
+  },
+  "stop": "End each arm at 98304 consumed decisions; immediately stop on source mismatch, nonfinite learner, technical failure or restore discrepancy; no automatic restart, replacement, sweep or extension",
+  "authorization": "New explicit approval bound to frozen study: total196608 transitions and112 native evaluations; historical budgets are closed",
+  "approach_candidate": {
+    "profile": "balanced_potential_v2",
+    "gamma": 0.995,
+    "amplitude": 0.29500012876827675,
+    "quality_weights": {
+      "position": 0.2,
+      "alignment": 0.2,
+      "normal_speed": 0.2,
+      "tangent_speed": 0.2,
+      "body_rate": 0.2
+    },
+    "native_gates": {
+      "normal_speed_min_m_s": 0.02,
+      "normal_speed_max_m_s": 0.35,
+      "tangent_speed_max_m_s": 0.25,
+      "body_rate_max_rad_s": 1.5,
+      "alignment_max_deg": 8.0
+    },
+    "position_narrow_scale_m": [
+      0.045,
+      0.05,
+      0.1
+    ],
+    "position_broad_scale_m": [
+      0.6365779886849862,
+      0.05,
+      0.3874548442560344
+    ],
+    "alignment_scales_deg": [
+      8.0,
+      27.49781591450466
+    ],
+    "normal_excess_scales_m_s": [
+      0.35,
+      0.49202864206015595
+    ],
+    "tangent_excess_scales_m_s": [
+      0.25,
+      1.2090456793559903
+    ],
+    "rate_excess_scales_rad_s": [
+      1.5,
+      1.5
+    ],
+    "calibration": {
+      "rows": 63,
+      "percentile": 95.0,
+      "percentile_method": "linear",
+      "point_reduction": "maximum_residual_per_state_before_percentile",
+      "data": "REGISTERED_RESET_STATES_ONLY_NO_FUTURE_OR_EVALUATION_LABELS"
+    }
+  },
+  "hypothesis": "Balanced separate geometry/point-velocity qualities improve normal-entry learning versus original baseline while all reset/curriculum and recovery terms remain fixed. This is an RM27 adaptation of joint preparation and dual-scale errors, not an author reproduction.",
+  "policy_review": "Fixed target pose and physical state are represented by original49; Actor/Critic128-GRU, previous accepted CTBR and all PPO settings stay fixed. No privileged features added. Target variation and asymmetric Critic remain separate hypotheses.",
+  "reward_formula": "rB=rA+lambda*(.995*Phi_next-Phi_current); Phi=max_j .2*sum five same-point bounded qualities. Each quality averages narrow and p95-calibrated broad reciprocal-square error. No near multiplier. First signed and true terminal absorb Phi=0; truncation retains bootstrap.",
+  "coefficient_basis": "One preregistered savedCP0normal first64 fixed-V GAE rule: min(1,.5/median unit delta-advantage/std baseline advantage). No future native success tuning. See scale document and calibration receipt.",
+  "expected_invariance": "Complete same-start discounted difference is -lambda*Phi_initial. Only finite-learning dynamics can improve; this does not repair baseline objective preferences.",
+  "development_limitations": "One synthetic source family, fixed plate, simulated observations. Sparse recovery and fixed-stage curriculum remain limitations; no independent heldout or official judging."
+}

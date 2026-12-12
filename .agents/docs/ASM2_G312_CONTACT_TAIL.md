@@ -22,7 +22,7 @@ Native `ContactScorer.result` is initialized from the original archived verdict;
 
 ## Matched mechanical results
 
-“Normal” here sums positive pair-normal resolved solver forces/impulses, including friction in the separately recorded world resultant and angular impulse. It is not an armor sensor quantity. Group force/impulse includes all field contacts; every observed target happens to belong to the registered 25-hull set.
+“Normal” here sums positive pair-normal resolved solver forces/impulses, including friction in the separately recorded world resultant and angular impulse. It is not an contact sensor quantity. Group force/impulse includes all field contacts; every observed target happens to belong to the registered 25-hull set.
 
 | Metric | Nominal | Stale |
 | --- | ---: | ---: |

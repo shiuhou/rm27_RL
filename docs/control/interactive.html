@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RM27｜接觸與恢復的四個物理關係</title>
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--fg:#202b36;--muted:#596572;--line:#d2d9de;--blue:#2369a8;--orange:#b66213;--green:#277d63;--purple:#7659a5;--red:#b3404b;--board:#e5e9ed;--body:#dceaf7;--panel:#f5f7f9}
+@media(prefers-color-scheme:dark){:root{--bg:#151b23;--fg:#e8eef5;--muted:#b3beca;--line:#465362;--blue:#82b8eb;--orange:#f0b071;--green:#81c9aa;--purple:#c3a7ee;--red:#f3a0a8;--board:#35414e;--body:#253c53;--panel:#202a35}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Noto Sans CJK TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.65}main{max-width:1120px;margin:auto;padding:32px 24px 48px}h1{font-size:clamp(25px,4vw,34px);font-weight:650;line-height:1.3;margin:0 0 14px}h2{font-size:23px;font-weight:600;line-height:1.4;margin:0 0 12px}h3{font-size:16px;font-weight:600;margin:0 0 6px}p{margin:8px 0 14px}.lead{color:var(--muted)}nav{display:flex;gap:10px 22px;flex-wrap:wrap;margin:20px 0 28px}a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}.section{padding:28px 0;border-top:1px solid var(--line);scroll-margin-top:16px}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;align-items:end;margin:20px 0}.control label{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}.control output{font-variant-numeric:tabular-nums;white-space:nowrap}.control input{width:100%;min-height:32px;margin:4px 0 0;accent-color:var(--blue)}button{font:inherit;min-height:42px;padding:7px 16px;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.plot{min-width:0}.plot svg{display:block;width:100%;overflow:visible}.single{max-width:650px;margin:auto}.readout{margin:12px 0;color:var(--fg);font-variant-numeric:tabular-nums;font-size:15px}.equation{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;white-space:normal;overflow-wrap:anywhere;line-height:1.8;margin:12px 0}.note{font-size:14px;color:var(--muted)}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:10px 0}.legend span::before{content:"";display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:var(--swatch)}.table-wrap{width:100%;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}th{font-weight:600}.status{font-weight:600}footer{font-size:14px;color:var(--muted);padding-top:24px;border-top:1px solid var(--line)}svg text{font-family:system-ui,"Noto Sans CJK TC",sans-serif;font-size:13px;fill:var(--fg)}
+@media(max-width:720px){main{padding:24px 16px}.plots{grid-template-columns:1fr}.controls{gap:12px 18px}h2{font-size:21px}.section{padding:24px 0}}
+@media(max-width:400px){.controls{grid-template-columns:1fr}.control input{min-height:38px}nav{gap:8px 16px}.readout{font-size:14px}}
+@media print{button,input,nav{display:none}body{color:#202b36;background:white}.section{break-inside:avoid}main{max-width:none}}
+</style>
+</head>
+<body>
+<main id="rm27-physics">
+<header>
+<h1>接觸與恢復：四個物理關係</h1>
+<p class="lead">先看飛機怎樣受力、轉向、接觸和掃掠，再判斷控制器需要做甚麼。滑桿只改變解析示例，沒有執行飛行仿真，也沒有產生可用的電機指令。</p>
+<p class="note">所有數值均為教學示例，非 RM27 已辨識參數。世界座標採 Z-up；板法向指向自由空間；四元數採 Hamilton、wxyz、機體至世界。</p>
+<nav aria-label="四個物理關係"><a href="#flatness">加速度與 jerk</a><a href="#hopf">Hopf 與 twist</a><a href="#clearance">回正掃掠</a><a href="#impact">偏心衝擊</a></nav>
+</header>
+<section class="section" id="flatness">
+<h2>① 加速度決定推力軸，jerk 決定轉向速度</h2>
+<p>先把重力從淨加速度中補回來，就得到所需推力向量。jerk 沿推力軸的分量改變推力大小；垂直分量才使推力軸轉向。</p>
+<div class="controls">
+<div class="control"><label for="ax">水平加速度 a_x <output id="ax-out"></output></label><input id="ax" type="range" min="-12" max="12" step="0.1" value="-6"></div>
+<div class="control"><label for="az">垂直加速度 a_z <output id="az-out"></output></label><input id="az" type="range" min="-14" max="10" step="0.1" value="-2"></div>
+<div class="control"><label for="jp">沿推力軸的 jerk <output id="jp-out"></output></label><input id="jp" type="range" min="-12" max="12" step="0.2" value="8"></div>
+<div class="control"><label for="jt">垂直推力軸的 jerk <output id="jt-out"></output></label><input id="jt" type="range" min="-12" max="12" step="0.2" value="6"></div>
+</div>
+<div class="row"><button type="button" data-reset="flatness">重設此示例</button></div>
+<div class="plots">
+<div class="plot"><h3>加速度分解（m/s²）</h3><svg id="acc-svg" role="img" aria-label="淨加速度加上重力補償，得到推力加速度向量"></svg></div>
+<div class="plot"><h3>jerk 分解（m/s³）</h3><svg id="jerk-svg" role="img" aria-label="jerk 的平行及垂直分量"></svg></div>
+</div>
+<div class="legend"><span style="--swatch:var(--orange)">淨加速度 a</span><span style="--swatch:var(--blue)">推力軸／平行分量</span><span style="--swatch:var(--green)">垂直分量</span><span style="--swatch:var(--purple)">完整 jerk</span></div>
+<p class="readout" id="flat-readout" aria-live="polite"></p>
+<p class="equation">h = a + g e_z，u = |h|，b₃ = h/u；ḃ₃ = (I − b₃b₃ᵀ)j/u</p>
+<p class="note">此反推只適用於 u &gt; 0 的自由飛行。j = 0 會令推力軸瞬時不轉向，但不能限制繞該軸的自轉。接觸期間另有外力，不能直接套用此自由飛行反推。</p>
+</section>
+<section class="section" id="hopf">
+<h2>② 相同推力方向，仍可有不同的完整姿態</h2>
+<p>調整 ψ_H 時，藍色推力軸保持不動，機頭和機體側向軸繞它轉動。這個局部 chart 的 twist 參數，與世界水平 heading 一般不同。</p>
+<div class="controls">
+<div class="control"><label for="theta">推力軸對向上方向的傾角 θ <output id="theta-out"></output></label><input id="theta" type="range" min="0" max="170" step="1" value="60"></div>
+<div class="control"><label for="phi">推力軸水平投影方位 φ <output id="phi-out"></output></label><input id="phi" type="range" min="-180" max="180" step="1" value="45"></div>
+<div class="control"><label for="psi">Hopf twist ψ_H <output id="psi-out"></output></label><input id="psi" type="range" min="-180" max="180" step="1" value="0"></div>
+</div>
+<div class="row"><button type="button" data-reset="hopf">重設此示例</button></div>
+<div class="plot single"><svg id="hopf-svg" role="img" aria-label="Hopf 方向與繞推力軸旋轉的幾何示意"></svg></div>
+<div class="legend"><span style="--swatch:var(--orange)">b₁：機頭</span><span style="--swatch:var(--green)">b₂：機體側向</span><span style="--swatch:var(--blue)">b₃：推力軸</span></div>
+<p class="readout" id="hopf-readout" aria-live="polite"></p>
+<p class="equation">d = b₃ = (d_x,d_y,d_z)<br>q_N = [1+d_z, −d_y, d_x, 0] / √(2(1+d_z))<br>q_d = q_N ⊗ [cos(ψ_H/2), 0, 0, sin(ψ_H/2)]</p>
+<p class="note">圖為三維向量的斜投影；畫面上的角度不等於三維夾角。north chart 在 d_z = −1 退化，所以滑桿只到 170°。完整多 chart 構造仍須處理切換、角速度連續性及致動器限制。Hopf 是姿態構造；CTBR 是「總推力＋機體角速度」命令表示，兩者可以組合。</p>
+</section>
+<section class="section" id="clearance">
+<h2>③ 回正旋轉，可能抵銷已獲得的退離間隙</h2>
+<p>這個簡化底面模型的最危險角度約為 60.26°，不是完全水平時。D 是從「剛接觸時的質心位置」沿板外法線增加的距離。</p>
+<div class="controls">
+<div class="control"><label for="delta">回正角 δ（0° 對壁；90° 水平） <output id="delta-out"></output></label><input id="delta" type="range" min="0" max="90" step="0.5" value="60.5"></div>
+<div class="control"><label for="D">質心退離增量 D <output id="D-out"></output></label><input id="D" type="range" min="0" max="100" step="0.5" value="45"></div>
+</div>
+<div class="row"><button type="button" data-reset="clearance">重設此示例</button></div>
+<div class="plots">
+<div class="plot"><h3>截面幾何（mm）</h3><svg id="clear-svg" role="img" aria-label="回正時機腹底面邊緣相對板面的最小間隙"></svg></div>
+<div class="plot"><h3>整段回正需要的瞬時間隙</h3><svg id="clear-plot" role="img" aria-label="回正角與所需質心退離量之關係曲線"></svg></div>
+</div>
+<p class="readout" id="clear-readout" aria-live="polite"></p>
+<p class="equation">d_min = D + ℓ(1 − cos δ) − r sin δ<br>D_req(δ) = r sin δ − ℓ(1 − cos δ)<br>ḋ_min = Ḋ + (ℓ sin δ − r cos δ)δ̇</p>
+<p class="note">固定示例 ℓ = 40 mm、r = 70 mm；最大全程 D_req = 40.62 mm。這不是「所有機體都先退 4 cm」的規則。真實 D(t)、δ(t) 可以共同變化，並須檢查完整外形、有限板邊、馬達動態及不確定性。底面邊緣模型以外的機體部位未在此建模。</p>
+</section>
+<section class="section" id="impact">
+<h2>④ 偏心衝量會產生新的角速度</h2>
+<p>右側板面固定，只有突出點首先接觸。法向衝量同時改變質心速度與角速度；無摩擦模型不會消除接觸點的切向速度。</p>
+<div class="controls">
+<div class="control"><label for="height">接觸點相對 COM 高度 h <output id="height-out"></output></label><input id="height" type="range" min="-30" max="30" step="1" value="10"></div>
+<div class="control"><label for="speed">碰前朝板速度 v_x⁻ <output id="speed-out"></output></label><input id="speed" type="range" min="0.05" max="0.5" step="0.01" value="0.2"></div>
+<div class="control"><label for="restitution">法向恢復係數 e <output id="restitution-out"></output></label><input id="restitution" type="range" min="0" max="0.8" step="0.05" value="0"></div>
+</div>
+<div class="row"><button type="button" data-reset="impact">重設此示例</button></div>
+<div class="plots">
+<div class="plot"><h3>單點接觸與法向衝量</h3><svg id="impact-svg" role="img" aria-label="偏心單點接觸的法向衝量"></svg></div>
+<div class="plot"><h3>碰後接觸點速度分解（m/s）</h3><svg id="impact-vel" role="img" aria-label="質心平移加上角速度貢獻得到接觸點速度"></svg></div>
+</div>
+<p class="readout" id="impact-readout" aria-live="polite"></p>
+<p class="equation">P_n = (1+e)v_x⁻ / (1/m + h²/J_y)<br>v_x⁺ = v_x⁻ − P_n/m；ω_y⁺ = −h P_n/J_y<br>v_c⁺ = (v_x⁺ + ω_y⁺h, −ω_y⁺ℓ) = (−e v_x⁻, −ω_y⁺ℓ)</p>
+<p class="note">固定示例 m = 0.15 kg、J_y = 10⁻⁴ kg·m²、ℓ = 40 mm；碰前角速度為 0。板為固定且質量無限的理想剛性平面；單點、無摩擦。若板會運動、接觸有摩擦、多點同時接觸或持續壓接，必須改用相應模型。衝量式只描述瞬時速度跳變，不保證後續已安全分離。</p>
+</section>
+<footer>
+<p>本頁為 RM27 教學手冊的離線補充。圖形由列出的解析式計算，不依賴網路，也不含真實 telemetry。正式模型、接觸判定、控制限幅與驗收條件，以手冊來源表及對應版本的工程證據為準。</p>
+<p>控制器要利用實際可取得的碰後狀態，持續選擇推力與角速度；圖中的任一姿態或數值，都不是應逐點背誦的飛行指令。</p>
+<noscript>此頁需 JavaScript 才能操作滑桿；請改看同套文件的四張靜態 PNG／SVG 圖。</noscript>
+</footer>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const DEG = Math.PI/180, NS = 'http://www.w3.org/2000/svg';
+const ids = ['ax','az','jp','jt','theta','phi','psi','delta','D','height','speed','restitution'];
+const defaults = {ax:-6,az:-2,jp:8,jt:6,theta:60,phi:45,psi:0,delta:60.5,D:45,height:10,speed:.2,restitution:0};
+const groups = {flatness:['ax','az','jp','jt'],hopf:['theta','phi','psi'],clearance:['delta','D'],impact:['height','speed','restitution']};
+const val = id => +$(id).value;
+const fmt = (x,n=3) => (Math.abs(x)<.5*Math.pow(10,-n)?0:x).toFixed(n);
+const c = n => `var(--${n})`;
+const vadd = (a,b)=>a.map((x,i)=>x+b[i]), vmul=(a,s)=>a.map(x=>x*s), norm=a=>Math.hypot(...a);
+function E(tag,attrs={},text){ const el=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));if(text!==undefined)el.textContent=text;return el; }
+function init(id,h=330){const el=$(id),w=Math.max(260,el.getBoundingClientRect().width||600);el.innerHTML='';el.setAttribute('viewBox',`0 0 ${w} ${h}`);el.setAttribute('height',h);return {el,w,h};}
+function line(s,p,q,color='line',width=1,dash=''){s.el.appendChild(E('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],stroke:c(color),'stroke-width':width,...(dash?{'stroke-dasharray':dash}:{})}));}
+function text(s,p,txt,anchor='start',color='fg'){s.el.appendChild(E('text',{x:p[0],y:p[1],fill:c(color),'text-anchor':anchor,'font-size':13},txt));}
+function circle(s,p,r=4,color='blue'){s.el.appendChild(E('circle',{cx:p[0],cy:p[1],r,fill:c(color)}));}
+function arrow(s,p,q,color='blue',width=2.5){const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy);if(L<1){circle(s,p,2,color);return;}line(s,p,q,color,width);const ux=dx/L,uy=dy/L,a=Math.min(9,L*.45),b=a*.45;const pts=[[q[0],q[1]],[q[0]-a*ux+b*uy,q[1]-a*uy-b*ux],[q[0]-a*ux-b*uy,q[1]-a*uy+b*ux]];s.el.appendChild(E('polygon',{points:pts.map(x=>x.join(',')).join(' '),fill:c(color)}));}
+function path(s,pts,color='blue',width=2,fill='none'){s.el.appendChild(E('path',{d:pts.map((p,i)=>(i?'L':'M')+p.map(n=>n.toFixed(3)).join(' ')).join(' '),stroke:c(color),'stroke-width':width,fill:fill==='none'?fill:c(fill)}));}
+function cart(s,points,xname='x',yname='z',pad=1.2){
+ const left=48,right=25,top=36,bottom=38,px=s.w-left-right,py=s.h-top-bottom;
+ const minX=Math.min(0,...points.map(p=>p[0])),maxX=Math.max(0,...points.map(p=>p[0])),minY=Math.min(0,...points.map(p=>p[1])),maxY=Math.max(0,...points.map(p=>p[1]));
+ const dx=Math.max(maxX-minX,.1),dy=Math.max(maxY-minY,.1),scale=Math.min(px/(dx*pad),py/(dy*pad));
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2,tx=p=>[left+px/2+(p[0]-cx)*scale,top+py/2-(p[1]-cy)*scale];
+ const org=tx([0,0]);line(s,[left,org[1]],[s.w-right,org[1]],'line');line(s,[org[0],top],[org[0],s.h-bottom],'line');
+ text(s,[s.w-right,Math.min(s.h-7,org[1]+22)],xname,'end','muted');text(s,[Math.max(left,org[0]-9),top-12],yname,'end','muted');
+ text(s,[org[0]-7,org[1]+16],'0','end','muted');return {tx,scale,org};
+}
+function labelNear(s,p,txt,dx=8,dy=-9){const xx=Math.max(8,Math.min(s.w-8,p[0]+dx));text(s,[xx,Math.max(16,Math.min(s.h-12,p[1]+dy))],txt,xx>s.w*.7?'end':'start');}
+function flatMath(ax,az,jp,jt){const a=[ax,az],h=[ax,az+9.81],u=norm(h);if(u<1e-9)return {a,h,u,valid:false};const b=vmul(h,1/u),t=[b[1],-b[0]],par=vmul(b,jp),perp=vmul(t,jt),j=vadd(par,perp);return {a,h,u,b,t,par,perp,j,rate:Math.abs(jt)/u,valid:true};}
+function renderFlat(){
+ const f=flatMath(val('ax'),val('az'),val('jp'),val('jt'));
+ $('ax-out').textContent=fmt(val('ax'),1)+' m/s²';$('az-out').textContent=fmt(val('az'),1)+' m/s²';$('jp-out').textContent=fmt(val('jp'),1)+' m/s³';$('jt-out').textContent=fmt(val('jt'),1)+' m/s³';
+ const s=init('acc-svg'),a=cart(s,[[0,0],f.a,f.h]);arrow(s,a.tx([0,0]),a.tx(f.a),'orange');arrow(s,a.tx(f.a),a.tx(f.h),'muted',1.8);arrow(s,a.tx([0,0]),a.tx(f.h),'blue');labelNear(s,a.tx(f.a),'a',-15,18);labelNear(s,a.tx(f.h),'u b₃',10,-14);const mid=vmul(vadd(f.a,f.h),.5);labelNear(s,a.tx(mid),'g e_z',-14,0);
+ const t=init('jerk-svg');if(f.valid){const q=cart(t,[[0,0],f.par,f.perp,f.j]);arrow(t,q.tx([0,0]),q.tx(f.par),'blue');arrow(t,q.tx(f.par),q.tx(f.j),'green');arrow(t,q.tx([0,0]),q.tx(f.j),'purple');line(t,q.tx([0,0]),q.tx(f.perp),'green',1.2,'4 4');labelNear(t,q.tx(f.par),'j∥',-12,-9);labelNear(t,q.tx(vmul(vadd(f.par,f.j),.5)),'j⊥',8,13);labelNear(t,q.tx(f.j),'j',8,-14);$('flat-readout').textContent=`推力加速度 u = ${fmt(f.u)} m/s²；推力軸 b₃ = (${fmt(f.b[0])}, ${fmt(f.b[1])})（x、z）；推力軸轉速 |ḃ₃| = ${fmt(f.rate)} rad/s。`;}else{ text(t,[20,80],'u = 0：推力軸反推未定義。');$('flat-readout').textContent='u = 0：自由落體時，加速度無法決定機體朝向。';}
+}
+function qm(p,q){const[w,x,y,z]=p,[W,X,Y,Z]=q;return[w*W-x*X-y*Y-z*Z,w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W];}
+function qr(q){const[w,x,y,z]=q;return[[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y)],[2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x)],[2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]];}
+function hopfMath(theta,phi,psi){const t=theta*DEG,p=phi*DEG,h=psi*DEG,d=[Math.sin(t)*Math.cos(p),Math.sin(t)*Math.sin(p),Math.cos(t)],den=Math.sqrt(2*(1+d[2])),qn=[(1+d[2])/den,-d[1]/den,d[0]/den,0],q=qm(qn,[Math.cos(h/2),0,0,Math.sin(h/2)]),R=qr(q),head=Math.atan2(R[1][0],R[0][0])/DEG,headDefined=Math.hypot(R[0][0],R[1][0])>1e-7;return{d,q,R,head,headDefined};}
+function renderHopf(){
+ ['theta','phi','psi'].forEach(id=>$(id+'-out').textContent=fmt(val(id),0)+'°');const f=hopfMath(val('theta'),val('phi'),val('psi')),s=init('hopf-svg',360),scale=Math.min((s.w-90)/2.8,112),org=[s.w/2,s.h/2+10],pr=v=>[org[0]+scale*(v[0]-.70*v[1]),org[1]-scale*(.18*v[0]+.4*v[1]+v[2])],col=i=>f.R.map(row=>row[i]);
+ const circ=Array.from({length:121},(_,k)=>{const a=k/120*Math.PI*2;return pr(vadd(vmul(col(0),.82*Math.cos(a)),vmul(col(1),.82*Math.sin(a))))});path(s,circ,'line',1.2);
+ const up=pr([0,0,1.25]);line(s,org,up,'muted',1,'4 4');text(s,[up[0]-12,up[1]-6],'z_W','end','muted');
+ [[0,'orange','b₁'],[1,'green','b₂'],[2,'blue','b₃']].forEach(([i,color,label])=>{const end=pr(col(i));arrow(s,org,end,color);let dx=end[0]<org[0]?-14:12,dy=end[1]<org[1]?-12:20;if(i===2)dx=14;labelNear(s,end,label,dx,dy);});circle(s,org,3,'fg');
+ $('hopf-readout').textContent=`b₃ = (${f.d.map(v=>fmt(v)).join(', ')})；ψ_H = ${fmt(val('psi'),0)}°；機頭水平 heading = ${f.headDefined?fmt(f.head,2)+'°':'未定義（機頭垂直）'}。`;
+}
+function clearMath(delta,D){const a=delta*DEG,l=.04,r=.07,req=r*Math.sin(a)-l*(1-Math.cos(a)),gap=D/1000-req;return{a,l,r,req,gap,b3:[-Math.cos(a),Math.sin(a)],b1:[Math.sin(a),Math.cos(a)],p:[-l-D/1000,0],Dmax:Math.hypot(l,r)-l,dMax:Math.atan(r/l)/DEG};}
+function renderClear(){
+ $('delta-out').textContent=fmt(val('delta'),1)+'°';$('D-out').textContent=fmt(val('D'),1)+' mm';const f=clearMath(val('delta'),val('D')),s=init('clear-svg'),scale=Math.min((s.w-80)/230,(s.h-65)/190),origin=[s.w-40,s.h/2],pr=p=>[origin[0]+p[0]*1000*scale,origin[1]-p[1]*1000*scale];
+ s.el.appendChild(E('rect',{x:origin[0],y:25,width:24,height:s.h-50,fill:c('board')}));line(s,[origin[0],25],[origin[0],s.h-25],'muted',2);text(s,[origin[0]-8,20],'板面','end','muted');
+ const ctr=vadd(f.p,vmul(f.b3,-f.l)),end0=vadd(ctr,vmul(f.b1,-f.r)),end1=vadd(ctr,vmul(f.b1,f.r)),poly=[end0,end1,vadd(end1,vmul(f.b3,.018)),vadd(end0,vmul(f.b3,.018)),end0].map(pr);path(s,poly,'blue',1.3,'body');line(s,pr(end0),pr(end1),'blue',4);circle(s,pr(f.p),4,'fg');labelNear(s,pr(f.p),'COM',-24,22);circle(s,pr(ctr),3,'orange');line(s,pr(f.p),pr(ctr),'muted',1,'3 3');
+ arrow(s,pr(f.p),pr(vadd(f.p,vmul(f.b3,.04))),'blue');labelNear(s,pr(vadd(f.p,vmul(f.b3,.04))),'b₃',-10,-10);
+ const edge=pr(end1),wall=[origin[0],edge[1]];line(s,edge,wall,f.gap>=0?'green':'red',3);circle(s,edge,4,f.gap>=0?'green':'red');text(s,[18,s.h-12],`d_min = ${fmt(f.gap*1000,2)} mm`, 'start',f.gap>=0?'fg':'red');
+ const q=init('clear-plot'),L=51,R=20,T=33,B=48,x=d=>L+(q.w-L-R)*d/90,y=d=>q.h-B-(q.h-T-B)*d/60;
+ line(q,[L,T],[L,q.h-B]);line(q,[L,q.h-B],[q.w-R,q.h-B]);[0,30,60,90].forEach(v=>{line(q,[x(v),q.h-B],[x(v),q.h-B+5]);text(q,[x(v),q.h-B+23],v+'','middle','muted');});[0,20,40,60].forEach(v=>{line(q,[L-4,y(v)],[q.w-R,y(v)],'line',.6);text(q,[L-9,y(v)+4],v+'','end','muted');});
+ path(q,Array.from({length:181},(_,i)=>[x(i/2),y(clearMath(i/2,0).req*1000)]),'blue',2.8);line(q,[L,y(Math.min(val('D'),60))],[q.w-R,y(Math.min(val('D'),60))],'green',1.3,'5 4');line(q,[x(val('delta')),q.h-B],[x(val('delta')),y(f.req*1000)],'muted',1,'4 4');circle(q,[x(val('delta')),y(f.req*1000)],4,'blue');text(q,[L,T-13],'D_req (mm)');text(q,[q.w-R,q.h-8],'δ (°)','end');text(q,[q.w-R,T+12],val('D')>60?'D 超出圖框上限':`D = ${fmt(val('D'),1)} mm`,'end','muted');
+ $('clear-readout').textContent=`當前底面邊緣間隙 ${fmt(f.gap*1000,2)} mm（${f.gap>0?'有間隙':f.gap<0?'幾何穿入':'相切'}）；當前 D_req = ${fmt(f.req*1000,2)} mm；全程最大 D_req = ${fmt(f.Dmax*1000,2)} mm，發生於 ${fmt(f.dMax,2)}°。`;
+}
+function impactMath(hmm,v,e){const m=.15,J=.0001,l=.04,h=hmm/1000,P=(1+e)*v/(1/m+h*h/J),vx=v-P/m,w=-h*P/J,rot=[w*h,-w*l],vc=vadd([vx,0],rot);return{m,J,l,h,P,vx,w,rot,vc};}
+function renderImpact(){
+ $('height-out').textContent=fmt(val('height'),0)+' mm';$('speed-out').textContent=fmt(val('speed'),2)+' m/s';$('restitution-out').textContent=fmt(val('restitution'),2);const f=impactMath(val('height'),val('speed'),val('restitution')),s=init('impact-svg'),sc=Math.min((s.w-80)/120,(s.h-75)/140),o=[s.w-44,s.h/2],pr=p=>[o[0]+p[0]*sc,o[1]-p[1]*sc];
+ s.el.appendChild(E('rect',{x:o[0],y:25,width:25,height:s.h-50,fill:c('board')}));line(s,[o[0],25],[o[0],s.h-25],'muted',2);text(s,[o[0]-8,20],'板面','end','muted');const tl=pr([-55,38]),br=pr([-31,-38]);s.el.appendChild(E('rect',{x:tl[0],y:tl[1],width:br[0]-tl[0],height:br[1]-tl[1],fill:c('body'),stroke:c('blue'),'stroke-width':1.5}));line(s,pr([-31,val('height')]),pr([0,val('height')]),'blue',4);circle(s,pr([0,val('height')]),5,'red');circle(s,pr([-40,0]),4,'fg');labelNear(s,pr([-40,0]),'COM',-36,20);line(s,pr([-40,0]),pr([0,val('height')]),'muted',1,'3 3');arrow(s,pr([0,val('height')]),pr([-42,val('height')]),'red');labelNear(s,pr([-42,val('height')]),'P_n',-30,-14);arrow(s,pr([-55,53]),pr([-15,53]),'orange');text(s,[18,s.h-12],'只有突出點首先接觸');
+ const q=init('impact-vel'),points=[[0,0],[f.vx,0],f.vc],plot=cart(q,points,'v_x','v_z',1.6);if(norm(f.vc)<1e-8 && Math.abs(f.vx)<1e-8){text(q,[q.w/2,70],'v_COM⁺ = 0；ω⁺ = 0','middle');text(q,[q.w/2,96],'理想接觸點速度為 0','middle');circle(q,plot.tx([0,0]),4,'green');}else if(norm(f.rot)<1e-8){arrow(q,plot.tx([0,0]),plot.tx(f.vc),'green');labelNear(q,plot.tx(f.vc),'v_COM⁺ = v_c⁺',10,-18);text(q,[q.w/2,70],'ω⁺ = 0；無旋轉貢獻','middle');}else{arrow(q,plot.tx([0,0]),plot.tx([f.vx,0]),'orange');arrow(q,plot.tx([f.vx,0]),plot.tx(f.vc),'purple');arrow(q,plot.tx([0,0]),plot.tx(f.vc),'green');labelNear(q,plot.tx([f.vx,0]),'v_COM⁺',10,23);labelNear(q,plot.tx(vmul(vadd([f.vx,0],f.vc),.5)),'ω⁺ × r',10,-10);labelNear(q,plot.tx(f.vc),'v_c⁺',10,f.vc[1]>=0?-16:24);}
+ $('impact-readout').textContent=`P_n = ${fmt(f.P,5)} N·s；v_x⁺ = ${fmt(f.vx,5)} m/s；ω_y⁺ = ${fmt(f.w,3)} rad/s；接觸點 v_c⁺ = (${fmt(f.vc[0],5)}, ${fmt(f.vc[1],5)}) m/s（x、z）。`;
+}
+function drawAll(){renderFlat();renderHopf();renderClear();renderImpact();}
+ids.forEach(id=>$(id).addEventListener('input',drawAll));
+document.querySelectorAll('button[data-reset]').forEach(b=>b.addEventListener('click',()=>{groups[b.dataset.reset].forEach(id=>$(id).value=defaults[id]);drawAll();}));
+let resizePending=false;new ResizeObserver(()=>{if(!resizePending){resizePending=true;requestAnimationFrame(()=>{resizePending=false;drawAll();});}}).observe($('rm27-physics'));
+window.RM27Physics={flatMath,hopfMath,clearMath,impactMath,drawAll,defaults};drawAll();
+})();
+</script>
+</body>
+</html>
