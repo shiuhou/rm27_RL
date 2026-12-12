@@ -63,3 +63,11 @@ Independent Scorer (PASS / FAIL / SURVIVAL_UNKNOWN / INVALID)
 
 - 本線所有新 Recovery 實驗、測試與檔案僅修改 Recovery 專屬模組與 `RECOVERY_*.md` / `plan_recovery_01.md`。
 - 不直接修改 `SPEC.md`、`DESIGN.md`、`ROADMAP.md` 或 Contact 線的 `contact_environment.py`，確保日後與 `RM27_contact_line` 合併時零衝突。
+
+## 5. Simulator radio mode (2026-12-09)
+
+`recovery_radio.py` owns SDL input, device-bound calibration and the independent Recovery switch. `recovery_teleop.py` arbitrates exactly one CTBR owner: manual geometric position/yaw tracking or a hash-pinned v2 actor (default exp08, unadopted). Both use the unchanged `NativeFlight` and physical `allocate_ctbr_v2`; only viewer user-scene geometry is added. Mode entry preserves physical/actuator/accepted-command history and cold-starts the GRU. Manual exit captures the current position/yaw, and an OFF→ON edge is required after override. Ground contact and numerical faults stop stepping; input loss stops the simulator. This is ground-truth simulator integration, not onboard control or R-M2 qualification. Usage and implementation boundaries: [RECOVERY_RADIO.md](RECOVERY_RADIO.md).
+
+## 6. R-M3 Contact → Recovery fixed-handover consumer (2026-12-09)
+
+`rm3_handover.py` consumes a copied, hash-recorded `rm27_asm2_handover_v1` source package. It validates source arrays, unit and quaternion invariants, actual versus held rotor history, predecessor CTBR timing, and registered contact-plane geometry. It runs paired adopted-v1 and R-M2-v2 fixed-state replays through the Recovery-owned 142 g ASM2 `filterexact` plant. The source protocol remains an offline handover contract. Missing runtime lease, epoch, ACK, estimator timing, or predecessor fields produce `MISSING_SOURCE_TRACE / NOT_RUN`. `RecoverySupervisor` enforces single-owner mode transitions, OFF→ON rearming, manual exit, epoch and causal timestamp checks, and latched fault stop. Results and boundaries are recorded in [plan_recovery_03_rm3.md](../plans/plan_recovery_03_rm3.md).

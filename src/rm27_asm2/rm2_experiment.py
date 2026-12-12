@@ -92,6 +92,29 @@ class SettlingRecoveryEnv(ContinuousRecoveryEnv):
         return reward
 
 
+class PostArrestRecoveryEnv(SettlingRecoveryEnv):
+    """Penalize renewed descent below the recovery goal after a measured arrest."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.arrested = np.zeros(self.num_envs, dtype=bool)
+
+    def step(self, raw_action):
+        self.arrested[self.episode_start] = False
+        self.was_descending = self.flight.state()[:, 9].copy() < 0.
+        return super().step(raw_action)
+
+    def _reward(self, state, clearance, terminated):
+        reward = super()._reward(state, clearance, terminated)
+        vz = state[:, 9]
+        self.arrested |= self.was_descending & (vz >= 0.)
+        height_deficit = self.goal[:, 2] - state[:, 2]
+        active = (self.arrested & (vz < 0.) & (height_deficit > 0.)
+                  & (rotation_matrix(state[:, 3:7])[:, 2, 2] > .8)
+                  & (self.episode_steps * self.profile.policy_dt_s <= 1.5))
+        reward[active] -= 2. * vz[active] ** 2 + height_deficit[active] * -vz[active]
+        return reward
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("config", type=Path)
@@ -103,11 +126,13 @@ def main():
         raise ValueError("Initialization checkpoint digest mismatch")
     if (settings["output"] / "checkpoint_latest.pt").exists():
         raise FileExistsError("Experiment directory already contains training evidence")
+    env_type = SettlingRecoveryEnv if settings.get("dense_settling") else ContinuousRecoveryEnv
+    if settings.get("post_arrest_reward"):
+        env_type = PostArrestRecoveryEnv
     from isaaclab.app import AppLauncher
     launcher = AppLauncher(headless=True)
     try:
-        train(argparse.Namespace(**settings), env_type=(SettlingRecoveryEnv if settings.get("dense_settling")
-                                                   else ContinuousRecoveryEnv),
+        train(argparse.Namespace(**settings), env_type=env_type,
               seed=settings["seed"], clip=settings["clip"], anchor_weight=settings["anchor_weight"],
               measure_warmup=True)
     finally:

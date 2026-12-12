@@ -250,6 +250,35 @@ class RecoveryV2Tests(unittest.TestCase):
         metrics = learner.update(batch)
         self.assertTrue(torch.isfinite(metrics).all())
 
+    def test_reward_after_vertical_arrest_and_per_slot_reset(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from rm27_asm2.rm2_experiment import PostArrestRecoveryEnv, SettlingRecoveryEnv
+        env = object.__new__(PostArrestRecoveryEnv)
+        env.profile = self.profile
+        state = np.zeros((4, 13))
+        state[:, 3] = 1.
+        env.flight = SimpleNamespace(state=lambda: state)
+        env.goal = np.zeros((4, 3))
+        env.goal[:, 2] = .4
+        env.episode_steps = np.array([100, 100, 301, 100])
+        env.previous_ctbr = env.prior_command = np.zeros((4, 4))
+        env.arrested = np.zeros(4, bool)
+        env.episode_start = np.zeros(4, bool)
+        clear = np.ones(4)
+        done = np.zeros(4, bool)
+        with patch.object(SettlingRecoveryEnv, "step"):
+            state[:, 9] = [-1., 1., -1., -1.]
+            env.step(None)
+            state[:, 9] = .1
+            env._reward(state, clear, done)
+            np.testing.assert_array_equal(env.arrested, [True, False, True, True])
+            env.episode_start[3] = True
+            env.step(None)
+            state[:, 9] = -.5
+            diff = env._reward(state, clear, done) - SettlingRecoveryEnv._reward(env, state, clear, done)
+            np.testing.assert_allclose(diff, [-.7, 0., 0., 0.], atol=1e-6)
+
     def test_settling_reward_uses_prior_command_and_pre_action_clearance(self):
         from types import SimpleNamespace
         from rm27_asm2.rm2_experiment import SettlingRecoveryEnv, ContinuousRecoveryEnv

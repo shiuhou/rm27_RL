@@ -13,7 +13,7 @@
 |---|---|---|---|
 | **R-M0** | Clean Isolated Workspace & Frozen Baseline | **PASS** (2026-12-05) | `feat/recovery` branched from clean `6dd5623c`; `11/11` Recovery unit tests pass; baseline `92/92` free-flight, `453/714` opened passive-impact, `54/96` unseen `W` holdout, `23/24` synthetic grid (`generalized-capability/report.md`). |
 | **R-M1** | Coupled Clearance Boundary & Asymmetric Actuator History Diagnostics | **PASS** (2026-12-05) | `rm1_diagnostics/report.md`: 31 frozen-Actor native cases, `+6 rad/s` sampled bracket `(0.3125, 0.375] m`, `-6 rad/s` five-point pass, boundary follow-up at `0.3125 m`, zero allocator veto, zero training. |
-| **R-M2** | Targeted Recovery Envelope Expansion | **QUALIFICATION_FAILED** (2026-12-07) | rm2-exp08 scored 61/81 and 298/913, with 18 regressions against adopted v1. |
+| **R-M2** | Targeted Recovery Envelope Expansion | **QUALIFICATION_FAILED** (2026-12-07) | rm2-exp09 scored 60/81 and 292/913, with 23 regressions against adopted v1. |
 | **R-M3** | Near-Surface 27.5° Post-Contact Boundary Alignment | **NOT_STARTED** | Measure and cover actual post-contact state envelope produced by `RM27_contact_line` (`state13`, `actual/held motors`, `prev_ctbr`). |
 | **R-M4** | Estimator Noise, Latency & Model Perturbation | **NOT_STARTED** | Replace simulator GT inputs with realistic IMU/VIO error, delay, and motor/mass perturbation sweeps. |
 | **R-M5** | Continuous Contact → Recovery Integration | **NOT_STARTED** | Joint end-to-end closed-loop rollout connecting `RM27_contact_line` and `RM27_recovery_line` on the shared 142 g ASM2 model. |
@@ -116,3 +116,17 @@ CONFIRMED · 2026-12-07 · QUALIFICATION_FAILED
 ### R-M2 rm2-exp08
 
 CONFIRMED · 2026-12-07 · exp08 選出 actor_0112，SHA-256 `bddde32e0996f2df1e8bd93347680a0caed809d285ddcfdf067182ec1639a703`。81 案 61 PASS，913 案 298 PASS、520 例 TIME 未回穩、95 例觸地。相對 adopted 18 例退化、108 例救回。28/28 測試通過。 [實驗與逐套結果](../runs/recovery-local-20261130/rm2_training/rm2-exp08/report.md)
+
+### R-M2 rm2-exp09
+
+2026-12-09 · CONFIRMED · exp09 完成獨立評估，未達採用條件。actor_0128 為 60/81（24/45、24/24、12/12），歷史回放 292/913。相對 adopted 退化 23 案。exp08 的 108 案救回保留 93、流失 15，另新增 14 案。原 9 個退化 ID 僅 P5_0.36 轉 PASS。[評估報告](../runs/recovery-local-20261130/rm2_training/rm2-exp09/report.md)
+
+### Simulator-only radio Recovery mode (2026-12-09)
+
+`CONFIRMED`：新增 RadioMaster/SDL 校準、手動位置目標控制、撥桿 Recovery 接手／人工退出入口，沿用 142 g ASM2 原生 plant 與 exp08 未採用候選。39 項測試通過；有界無畫面測試完成 600 控制拍，含擾動、接手、退出，無觸地或數值故障。`NOT_RUN`：本機未接 RadioMaster、沒有 DISPLAY，實際遙控器與 GUI 操作尚待驗證；未進行訓練、策略採用或真機操作。見 [操作說明](RECOVERY_RADIO.md)。本項不改變 R-M2 資格判定或 R-M3 狀態。
+
+### R-M3 Contact → Recovery fixed-handover replay (2026-12-09)
+
+`CONFIRMED`：新增 `rm3_handover.py` 與 R-M3 source adapter，消費唯讀複製的 `rm27_asm2_handover_v1`。5 個 Contact NPZ 中 3 個 dynamic handover case 可重播，adopted v1 與 exp08 v2 各為 `3/3 PASS`，飽和比例 0、`allocation_veto=False`。2 個 frame-0 stationary case 因沒有 predecessor CTBR 記為 `MISSING_SOURCE_TRACE / NOT_RUN`。固定 replay 6 條 trace 可獨立重算且 hash 重跑一致。
+
+`BLOCKED`：Contact source audit 為 `BLOCKED_MISSING_SOURCE_PACKAGE`，尚缺 runtime lease、epoch、ACK、estimator timing 和完整 post-impact source package。因此本結果只支持 fixed-handover diagnostic，不支持 Contact → Recovery runtime qualification，也不啟動新的 RL 訓練。見 [R-M3 report](../runs/recovery-local-20261130/rm3-contact-recovery/report.md) 與 [plan](../plans/plan_recovery_03_rm3.md)。

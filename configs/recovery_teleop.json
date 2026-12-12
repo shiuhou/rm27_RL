@@ -1,0 +1,18 @@
+{
+  "checkpoint": ".agents/runs/recovery-local-20261130/rm2_training/rm2-exp08/actor_0112.pt",
+  "checkpoint_sha256": "bddde32e0996f2df1e8bd93347680a0caed809d285ddcfdf067182ec1639a703",
+  "start_position_m": [0.0, 0.0, 2.0],
+  "target_lower_m": [-5.0, -5.0, 0.25],
+  "target_upper_m": [5.0, 5.0, 4.0],
+  "horizontal_speed_m_s": 0.4,
+  "vertical_speed_m_s": 0.25,
+  "yaw_speed_rad_s": 0.7853981633974483,
+  "position_gain": 4.0,
+  "velocity_gain": 3.5,
+  "attitude_gain": 8.0,
+  "body_rate_damping": 0.8,
+  "manual_rate_limit_rad_s": 2.0,
+  "disturbance_roll_deg": 60.0,
+  "disturbance_roll_rate_rad_s": 6.0,
+  "disturbance_sink_m_s": 0.5
+}
